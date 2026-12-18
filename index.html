@@ -1,0 +1,2524 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>UNO: online com amigos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --felt-1:#11455c; --felt-2:#082733; --felt-3:#051a23;
+  --ink:#f4f8fa; --ink-dim:#b9d2dc; --panel:rgba(6,32,43,.88); --panel-line:rgba(255,255,255,.14);
+  --gold:#ffc53d; --gold-ink:#3a2700;
+  --c-vermelho:#e63b4e; --c-azul:#2470e0; --c-verde:#17a35c; --c-amarelo:#f5b301;
+  --card-w:clamp(56px,18vw,76px);
+  --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;font-family:"Nunito",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(120% 90% at 50% 0%,var(--felt-1) 0%,var(--felt-2) 55%,var(--felt-3) 100%);
+  overflow-x:hidden;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;min-height:2.25rem}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+h1,h2,h3{font-family:"Baloo 2","Nunito",system-ui,sans-serif;margin:0;line-height:1.05}
+.app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;position:relative}
+.hidden{display:none!important}
+
+/* ---------- HOME / LOBBY ---------- */
+#screen-home,#screen-lobby{flex:1;display:flex;flex-direction:column;align-items:center;padding:24px 20px 24px;gap:16px}
+.logo93{position:relative;width:132px;height:132px;margin-top:2px;flex:none}
+.logo93 .ring{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--c-vermelho) 0 25%,var(--c-amarelo) 0 50%,var(--c-verde) 0 75%,var(--c-azul) 0 100%);
+  box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 0 6px rgba(255,255,255,.9);transform:rotate(-8deg)}
+.logo93 .core{position:absolute;inset:16px;border-radius:50%;background:#0a2f3f;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)}
+.logo93 .num{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:46px;line-height:.9;color:#fff;letter-spacing:-1px}
+.logo93 .sub{font-size:10px;font-weight:900;letter-spacing:3px;color:var(--gold)}
+.home-title{font-size:32px;font-weight:800;text-align:center}
+.home-tag{text-align:center;color:var(--ink-dim);font-weight:700;margin:8px 0 2px;line-height:1.45;font-size:15px}
+.panel{background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);padding:16px;width:100%;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.panel h3{font-size:16px;letter-spacing:.3px;margin-bottom:12px;color:var(--ink)}
+.panel.highlight{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,197,61,.45),0 10px 26px rgba(0,0,0,.35)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:900;color:var(--ink-dim);margin-bottom:6px}
+.field input{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--panel-line);
+  background:rgba(255,255,255,.08);color:var(--ink);font-family:inherit;font-size:16px;font-weight:800}
+.field input::placeholder{color:rgba(185,210,220,.55);font-weight:700}
+.field input.code-input{text-transform:uppercase;letter-spacing:4px;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:20px;text-align:center}
+.field-hint{font-size:12.5px;font-weight:700;color:var(--ink-dim);margin-top:6px;line-height:1.4}
+.invite-banner{width:100%;background:linear-gradient(180deg,#ffd35c,#f5a301);color:var(--gold-ink);border-radius:16px;
+  padding:13px 16px;font-weight:900;text-align:center;font-size:15px;box-shadow:0 8px 22px rgba(245,163,1,.3)}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px 4px;border-radius:11px;font-weight:900;font-size:15px;color:var(--ink-dim);transition:all .15s}
+.seg button.on{background:var(--gold);color:var(--gold-ink);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.seg-hint{font-size:13px;color:var(--ink-dim);font-weight:700;margin-top:8px;text-align:center;min-height:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px 18px;border-radius:16px;
+  font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:19px;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.98)}
+.btn-play{background:linear-gradient(180deg,#ffd35c,#f5a301);color:var(--gold-ink);box-shadow:0 8px 22px rgba(245,163,1,.35),inset 0 2px 0 rgba(255,255,255,.6);font-size:21px;padding:16px}
+.btn-join{background:linear-gradient(180deg,#2fbf71,#128a4c);color:#fff;box-shadow:0 8px 22px rgba(18,138,76,.35),inset 0 2px 0 rgba(255,255,255,.45);font-size:21px;padding:16px}
+.btn-ghost{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--panel-line);font-size:16px;padding:13px}
+.btn-row{display:flex;gap:10px;width:100%}
+.btn-row .btn{flex:1}
+.toggles{display:flex;gap:10px;width:100%}
+.toggle{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);border:1px solid var(--panel-line);
+  border-radius:14px;padding:10px 14px;font-weight:900;font-size:14px;min-height:48px}
+.toggle .pill{width:46px;height:26px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .15s}
+.toggle .pill::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle.on .pill{background:var(--c-verde)}
+.toggle.on .pill::after{left:23px}
+.history{display:flex;justify-content:space-around;text-align:center;width:100%}
+.history .h-num{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:26px;font-weight:800;color:var(--gold);line-height:1}
+.history .h-lab{font-size:12px;font-weight:800;color:var(--ink-dim);margin-top:3px}
+.deck-check{font-size:12.5px;font-weight:800;color:#8fd6ae;text-align:center}
+.net-note{font-size:13px;font-weight:700;color:var(--ink-dim);text-align:center;line-height:1.5;margin:0}
+
+/* Lobby */
+.lobby-head{width:100%;display:flex;align-items:center;gap:10px}
+.lobby-head .spacer{flex:1}
+.room-code-box{text-align:center;width:100%}
+.room-code-lab{font-size:12px;font-weight:900;letter-spacing:2px;color:var(--ink-dim);text-transform:uppercase}
+.room-code{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:46px;letter-spacing:7px;line-height:1.1;color:var(--gold);text-shadow:0 4px 18px rgba(0,0,0,.45)}
+.room-meta{font-weight:800;color:var(--ink-dim);font-size:14px}
+.room-meta b{color:var(--ink)}
+.invite-link{width:100%;padding:12px 14px;border-radius:13px;border:1px dashed rgba(255,197,61,.6);
+  background:rgba(255,197,61,.08);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:700;text-align:center;word-break:break-all}
+.invite-link .invite-lab{display:block;font-size:11.5px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:5px}
+.invite-link a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:800}
+.player-list{display:flex;flex-direction:column;gap:9px}
+.player-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid var(--panel-line);
+  border-radius:15px;padding:9px 13px;min-height:58px}
+.player-row.empty{border-style:dashed;background:transparent;color:var(--ink-dim);font-weight:800;font-size:14px;justify-content:center}
+.player-row .pname{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;font-weight:900;border-radius:99px;padding:3px 9px;background:rgba(255,255,255,.14);color:var(--ink-dim);flex:none}
+.tag.host{background:var(--gold);color:var(--gold-ink)}
+.tag.me{background:#2fbf71;color:#fff}
+.avatar-dot{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:19px;color:#fff;border:2.5px solid rgba(255,255,255,.75);
+  text-shadow:0 1px 3px rgba(0,0,0,.45)}
+
+/* ---------- GAME LAYOUT ---------- */
+#screen-game{flex:1;display:flex;flex-direction:column;min-height:100dvh}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.icon-btn{width:44px;height:44px;flex:none;border-radius:13px;background:rgba(255,255,255,.1);border:1px solid var(--panel-line);
+  display:flex;align-items:center;justify-content:center;position:relative}
+.icon-btn svg{width:22px;height:22px;fill:var(--ink)}
+.chat-btn{display:flex;align-items:center;gap:6px;flex:none;height:44px;padding:0 14px;border-radius:13px;
+  background:rgba(255,255,255,.1);border:1px solid var(--panel-line);font-weight:900;font-size:14.5px;position:relative}
+.chat-btn svg{width:20px;height:20px;fill:var(--ink)}
+.chat-badge{position:absolute;top:-7px;right:-7px;background:#d92b42;color:#fff;font-size:11.5px;font-weight:900;
+  min-width:21px;height:21px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 5px;
+  border:2px solid #082733;z-index:2}
+.topbar .match-info{flex:1;text-align:center;font-weight:900;font-size:13.5px;color:var(--ink-dim);min-width:0}
+.topbar .match-info b{color:var(--ink)}
+.score-strip{display:flex;justify-content:center;gap:6px;padding:2px 12px 0;flex-wrap:wrap}
+.score-chip{background:rgba(0,0,0,.28);border:1px solid var(--panel-line);border-radius:99px;padding:3px 11px;font-size:12.5px;font-weight:900;color:var(--ink-dim);max-width:31vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score-chip b{color:var(--ink)}
+.score-chip.me{border-color:var(--gold);color:var(--gold)}
+.score-chip.me b{color:var(--gold)}
+.score-chip.off{opacity:.45}
+
+.table{flex:1;position:relative;margin:2px 8px 0;border-radius:26px;
+  background:radial-gradient(90% 80% at 50% 42%,rgba(255,255,255,.09),rgba(255,255,255,0) 60%);
+  border:1px solid rgba(255,255,255,.07);min-height:300px}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;width:92px;z-index:3}
+.seat .avatar{position:relative;width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,.35);
+  display:flex;align-items:center;justify-content:center;transition:box-shadow .2s,border-color .2s;padding:0;
+  font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:24px;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.5)}
+.seat.active .avatar{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,197,61,.35),0 0 22px rgba(255,197,61,.55)}
+.seat.targetable .avatar{border-color:#ff7b8a;box-shadow:0 0 0 4px rgba(255,123,138,.4);animation:pulseTarget .7s ease-in-out infinite alternate}
+.seat.off{opacity:.5;filter:grayscale(.8)}
+@keyframes pulseTarget{from{transform:scale(1)}to{transform:scale(1.1)}}
+.count-badge{position:absolute;bottom:-4px;right:-6px;background:var(--gold);color:var(--gold-ink);font-weight:900;font-size:13px;
+  min-width:24px;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 6px;border:2px solid #0a2f3f;text-shadow:none}
+.seat .rname{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:15px;line-height:1.1;text-shadow:0 2px 6px rgba(0,0,0,.5);
+  max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .rscore{font-size:11.5px;font-weight:900;color:var(--ink-dim);line-height:1}
+.seat.compact{width:80px}
+.seat.compact .avatar{width:44px;height:44px;font-size:20px}
+.seat.compact .rname{font-size:13px;max-width:80px}
+.seat.compact .mini-fan,.seat.compact .rscore{display:none}
+.mini-fan{display:flex;justify-content:center;height:30px;margin-top:1px}
+.mini-back{width:20px;height:29px;border-radius:4px;background:linear-gradient(145deg,#173f63,#0d2a45);
+  border:2px solid rgba(255,255,255,.85);margin-left:-11px;box-shadow:0 2px 5px rgba(0,0,0,.4);
+  display:flex;align-items:center;justify-content:center;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:9px;color:var(--gold)}
+.mini-back:first-child{margin-left:0}
+.thinking{font-size:11px;font-weight:900;color:var(--gold);height:14px;line-height:14px}
+
+.center-piles{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2}
+.piles{display:flex;gap:22px;align-items:flex-start}
+.pile-wrap{display:flex;flex-direction:column;align-items:center;gap:5px}
+.pile-lab{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--ink-dim);text-transform:uppercase}
+.draw-pile{position:relative;padding:0;border-radius:12px;transition:transform .15s}
+.draw-pile.can-draw{animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+.draw-pile .stack-shadow{position:absolute;inset:0;transform:translate(4px,4px);border-radius:12px;background:#0a2233;border:2px solid rgba(255,255,255,.5)}
+.deck-count{position:absolute;top:-9px;right:-11px;background:#fff;color:#123;font-weight:900;font-size:12.5px;border-radius:99px;
+  min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 3px 8px rgba(0,0,0,.4);z-index:2}
+.color-indicator{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.25);
+  border-radius:99px;padding:6px 16px 6px 8px;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:16px}
+.color-indicator .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+  font-size:14px;border:2px solid #fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.turn-arrow{font-size:13px;font-weight:900;color:var(--ink-dim)}
+.turn-arrow .spin{display:inline-block;color:var(--gold);font-size:16px}
+.discard-pop{animation:discardPop .35s ease}
+@keyframes discardPop{from{transform:scale(1.25) rotate(-5deg)}to{transform:scale(1) rotate(0)}}
+
+.message-bar{margin:8px 12px 0;background:rgba(0,0,0,.38);border:1px solid var(--panel-line);border-radius:14px;
+  padding:9px 14px;text-align:center;font-weight:800;font-size:15px;min-height:42px;display:flex;align-items:center;justify-content:center}
+.message-bar b{color:var(--gold)}
+
+/* ---------- CARDS ---------- */
+.card{position:relative;width:var(--card-w);aspect-ratio:5/7;border-radius:11px;border:3px solid #fff;flex:none;
+  box-shadow:0 5px 14px rgba(0,0,0,.45);overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none}
+.card .oval{position:absolute;inset:9% 7%;border-radius:50%;background:rgba(255,255,255,.94);transform:rotate(-18deg);
+  display:flex;align-items:center;justify-content:center}
+.card .big{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:calc(var(--card-w)*.52);line-height:1;transform:rotate(18deg)}
+.card .corner{position:absolute;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:calc(var(--card-w)*.24);line-height:1;
+  text-shadow:0 1px 3px rgba(0,0,0,.35);z-index:2;text-align:center}
+.card .corner.tl{top:4px;left:6px}
+.card .corner.br{bottom:4px;right:6px;transform:rotate(180deg)}
+.card .corner .sym{display:block;font-size:calc(var(--card-w)*.17);margin-top:1px}
+.card.red{background:linear-gradient(150deg,#f0516a,var(--c-vermelho) 60%,#c22638)} .card.red .big{color:var(--c-vermelho)}
+.card.blue{background:linear-gradient(150deg,#3f8bf2,var(--c-azul) 60%,#1753ad)} .card.blue .big{color:var(--c-azul)}
+.card.green{background:linear-gradient(150deg,#28c473,var(--c-verde) 60%,#0f7a42)} .card.green .big{color:var(--c-verde)}
+.card.yellow{background:linear-gradient(150deg,#ffc93d,var(--c-amarelo) 60%,#d18f00)} .card.yellow .big{color:#c98a00}
+.card.wild{background:linear-gradient(150deg,#22344d,#101c2c 70%)}
+.card.wild .oval{background:transparent}
+.card .pinwheel{width:62%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;transform:rotate(18deg);
+  background:conic-gradient(var(--c-vermelho) 0 25%,var(--c-amarelo) 0 50%,var(--c-verde) 0 75%,var(--c-azul) 0 100%);
+  display:flex;align-items:center;justify-content:center}
+.card .pinwheel span{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:calc(var(--card-w)*.3);color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.6)}
+.card .wild-lab{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;
+  font-size:calc(var(--card-w)*.155);letter-spacing:0;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.6);z-index:2}
+.card.back{background:linear-gradient(145deg,#1b4a73,#0d2a45);display:flex;align-items:center;justify-content:center}
+.card.back .back-ring{width:66%;aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.85);
+  background:conic-gradient(var(--c-vermelho) 0 25%,var(--c-amarelo) 0 50%,var(--c-verde) 0 75%,var(--c-azul) 0 100%);
+  display:flex;align-items:center;justify-content:center}
+.card.back .back-ring span{background:#0d2a45;width:68%;height:68%;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:calc(var(--card-w)*.34);color:var(--gold)}
+
+/* ---------- HAND ---------- */
+.hand-zone{padding:4px 10px 12px;position:relative}
+.hand-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0;min-height:40px;gap:8px}
+.hand-head .who{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:15.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hand-head .who .myscore{color:var(--gold)}
+.hand-actions{display:flex;gap:8px;align-items:center;flex:none}
+.small-btn{background:rgba(255,255,255,.12);border:1px solid var(--panel-line);border-radius:12px;padding:9px 14px;
+  font-weight:900;font-size:14px;min-height:42px}
+.small-btn.primary{background:var(--gold);color:var(--gold-ink);border-color:transparent}
+.small-btn:disabled{opacity:.38}
+#btn-uno{background:linear-gradient(180deg,#ff5c72,#d92b42);color:#fff;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:17px;
+  border-radius:14px;padding:9px 18px;min-height:46px;box-shadow:0 5px 16px rgba(217,43,66,.45);border:2px solid rgba(255,255,255,.7);
+  transition:transform .1s}
+#btn-uno:active{transform:scale(.94)}
+#btn-uno.urgent{animation:unoPulse .45s ease-in-out infinite alternate}
+#btn-uno.armed{background:linear-gradient(180deg,#2fbf71,#128a4c);box-shadow:0 5px 16px rgba(18,138,76,.5)}
+@keyframes unoPulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+#hand{position:relative;height:calc(var(--card-w)*1.4 + 26px);margin-top:2px}
+.hand-card{position:absolute;bottom:2px;padding:0;border-radius:11px;transition:left .3s ease,transform .18s ease,filter .18s;background:none}
+.hand-card .card{transition:box-shadow .18s}
+.hand-card.playable{transform:translateY(-15px)}
+.hand-card.playable .card{box-shadow:0 0 0 3px var(--gold),0 12px 20px rgba(0,0,0,.5)}
+.hand-card.dimmed{filter:brightness(.62) saturate(.75)}
+.hand-card:active{transform:translateY(-8px) scale(1.04)}
+.hand-card.playable:active{transform:translateY(-19px) scale(1.04)}
+.hand-card.shake{animation:shake .35s ease}
+@keyframes shake{0%,100%{margin-left:0}25%{margin-left:-6px}75%{margin-left:6px}}
+.hand-card.pop-in{animation:popIn .35s ease}
+@keyframes popIn{from{transform:translateY(26px) scale(.8);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+
+/* ---------- CHAT ---------- */
+#chat-drawer{position:fixed;inset:0;background:rgba(3,16,22,.6);z-index:65;display:flex;align-items:flex-end;justify-content:center}
+.chat-sheet{width:100%;max-width:560px;height:min(74dvh,640px);background:linear-gradient(180deg,#0e3a4d,#082633);
+  border:1px solid var(--panel-line);border-bottom:none;border-radius:24px 24px 0 0;display:flex;flex-direction:column;
+  box-shadow:0 -18px 50px rgba(0,0,0,.55);overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--panel-line)}
+.chat-head h2{font-size:20px;font-weight:800;flex:1}
+.chat-head .chat-room{font-size:12.5px;font-weight:900;color:var(--ink-dim)}
+.chat-close{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);font-size:18px;font-weight:900;flex:none}
+#chat-messages{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:8px}
+.chat-empty{text-align:center;color:var(--ink-dim);font-weight:700;font-size:14px;padding:22px 18px;line-height:1.5}
+.chat-msg{max-width:82%;align-self:flex-start;background:rgba(255,255,255,.1);border:1px solid var(--panel-line);
+  border-radius:16px 16px 16px 5px;padding:8px 12px 9px;word-break:break-word}
+.chat-msg.mine{align-self:flex-end;background:linear-gradient(180deg,#ffd35c,#f5a301);color:var(--gold-ink);
+  border-color:transparent;border-radius:16px 16px 5px 16px}
+.chat-msg .chat-who{font-size:11.5px;font-weight:900;margin-bottom:2px}
+.chat-msg.mine .chat-who{color:rgba(58,39,0,.75)}
+.chat-msg .chat-text{font-size:15px;font-weight:700;line-height:1.4;white-space:pre-wrap}
+.chat-system{align-self:center;text-align:center;font-size:12px;font-weight:800;color:var(--ink-dim);
+  background:rgba(0,0,0,.28);border-radius:99px;padding:4px 13px;max-width:92%}
+.chat-form{display:flex;gap:9px;padding:11px 12px calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border-top:1px solid var(--panel-line);align-items:center}
+.chat-form input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid var(--panel-line);
+  background:rgba(255,255,255,.08);color:var(--ink);font-family:inherit;font-size:16px;font-weight:700}
+.chat-form input::placeholder{color:rgba(185,210,220,.55)}
+#btn-chat-send{flex:none;min-width:104px;padding:13px 12px;border-radius:14px;font-family:"Baloo 2","Nunito",system-ui,sans-serif;
+  font-weight:800;font-size:16px;background:linear-gradient(180deg,#ffd35c,#f5a301);color:var(--gold-ink);min-height:50px}
+#btn-chat-send:disabled{background:rgba(255,255,255,.14);color:var(--ink-dim);opacity:1}
+
+/* ---------- OVERLAYS / MODALS ---------- */
+.overlay{position:fixed;inset:0;background:rgba(3,16,22,.72);backdrop-filter:blur(3px);z-index:60;
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.sheet{background:linear-gradient(180deg,#0e3a4d,#082633);border:1px solid var(--panel-line);border-radius:24px;
+  width:100%;max-width:480px;max-height:88dvh;overflow-y:auto;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.sheet h2{font-size:26px;font-weight:800;text-align:center;margin-bottom:6px}
+.sheet .sheet-sub{text-align:center;color:var(--ink-dim);font-weight:700;margin:0 0 16px;font-size:14.5px;line-height:1.45}
+.sheet .btn{margin-top:10px}
+.color-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 6px}
+.color-pick{border-radius:18px;padding:18px 8px 14px;color:#fff;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:19px;
+  border:3px solid rgba(255,255,255,.85);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:96px;
+  box-shadow:0 8px 20px rgba(0,0,0,.4);transition:transform .1s}
+.color-pick:active{transform:scale(.96)}
+.color-pick .csym{font-size:30px;line-height:1;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+.color-pick.red{background:var(--c-vermelho)} .color-pick.blue{background:var(--c-azul)}
+.color-pick.green{background:var(--c-verde)} .color-pick.yellow{background:var(--c-amarelo);color:#3a2700}
+.rules-body{font-size:14.5px;line-height:1.55;font-weight:600;color:#dcebf1}
+.rules-body h4{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-size:17px;margin:16px 0 4px;color:var(--gold)}
+.rules-body h4:first-child{margin-top:2px}
+.rules-body ul{margin:4px 0;padding-left:20px}
+.rules-body li{margin:3px 0}
+.score-table{width:100%;border-collapse:collapse;margin:10px 0 4px;font-weight:800}
+.score-table td,.score-table th{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;font-size:15px}
+.score-table td:last-child,.score-table th:last-child{text-align:right}
+.score-table .winner-row td{color:var(--gold)}
+.score-table .gain{color:#8fd6ae;font-size:13px}
+.trophy{font-size:52px;text-align:center;line-height:1;margin-bottom:4px}
+/* Painel de escolha do Trocar de Mãos: fica no fluxo da tela, logo
+   acima das cartas da mão, nunca por cima dos jogadores da mesa. */
+.swap-panel{margin:2px 2px 8px;background:linear-gradient(180deg,#b51f35,#8f1528);
+  border:2px solid rgba(255,255,255,.55);border-radius:18px;padding:12px 12px 10px;
+  box-shadow:0 12px 28px rgba(0,0,0,.5);animation:swapPanelIn .22s ease}
+@keyframes swapPanelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.swap-panel-title{font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:18px;
+  text-align:center;line-height:1.2;color:#fff}
+.swap-panel-sub{text-align:center;font-weight:800;font-size:13.5px;color:rgba(255,255,255,.88);margin:3px 0 10px}
+.swap-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.swap-grid.single{grid-template-columns:1fr}
+.swap-choice{display:flex;align-items:center;gap:10px;min-height:64px;padding:9px 12px;border-radius:15px;
+  background:#fff;color:#17303e;text-align:left;box-shadow:0 5px 14px rgba(0,0,0,.35);
+  transition:transform .1s;min-width:0}
+.swap-choice:active{transform:scale(.97)}
+.swap-choice .avatar-dot{width:44px;height:44px;font-size:21px;border-color:rgba(0,0,0,.15)}
+.swap-choice .swap-who{flex:1;min-width:0}
+.swap-choice .swap-name{display:block;font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;
+  font-size:17px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swap-choice .swap-count{display:block;font-size:13px;font-weight:900;color:#5b7280;line-height:1.25}
+.swap-choice .swap-arrows{font-size:21px;font-weight:900;color:#d92b42;flex:none}
+.swap-cancel{display:block;width:100%;margin-top:10px;padding:11px;border-radius:13px;min-height:48px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;
+  font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:16px}
+.swap-cancel:active{background:rgba(255,255,255,.3)}
+#toast{position:fixed;left:50%;bottom:calc(238px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);
+  background:#fff;color:#12303e;font-weight:900;font-size:14.5px;border-radius:14px;padding:11px 18px;z-index:90;
+  box-shadow:0 14px 34px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#uno-shout{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.5);z-index:85;pointer-events:none;
+  font-family:"Baloo 2","Nunito",system-ui,sans-serif;font-weight:800;font-size:64px;color:#fff;text-shadow:0 4px 0 #d92b42,0 10px 30px rgba(0,0,0,.6);
+  opacity:0;transition:all .22s cubic-bezier(.2,1.6,.4,1);text-align:center;line-height:1}
+#uno-shout small{display:block;font-size:19px;text-shadow:0 2px 8px rgba(0,0,0,.7);margin-top:6px}
+#uno-shout.show{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}
+@media (max-width:380px){
+  .seat{width:82px}.seat .avatar{width:48px;height:48px;font-size:21px}
+  .piles{gap:14px}.home-title{font-size:29px}.room-code{font-size:40px}
+  .chat-btn{padding:0 10px}.topbar .match-info{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ HOME ============ -->
+  <section id="screen-home">
+    <div class="logo93" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="core"><div class="num">UNO</div><div class="sub">CARTAS</div></div>
+    </div>
+    <div>
+      <h1 class="home-title">UNO</h1>
+      <p class="home-tag">Online com pessoas de verdade, de <b>2 a 6 jogadores</b>.<br>
+      Combine cor, número ou símbolo e fique sem cartas primeiro!</p>
+    </div>
+
+    <div class="invite-banner hidden" id="invite-banner"></div>
+
+    <div class="panel">
+      <div class="field" style="margin-bottom:0">
+        <label for="input-name">Seu nome de jogador</label>
+        <input id="input-name" type="text" maxlength="14" autocomplete="nickname" placeholder="Ex.: Gustavo">
+      </div>
+    </div>
+
+    <div class="panel" id="panel-create">
+      <h3>Criar uma sala</h3>
+      <div class="field">
+        <label for="input-create-pass">Senha da sala</label>
+        <input id="input-create-pass" type="text" maxlength="24" autocomplete="off" placeholder="Ex.: familia123">
+        <div class="field-hint">O ID da sala é gerado automaticamente, junto com um link direto da sala: envie o link e a senha, e quem abrir cai direto na entrada da sala.</div>
+      </div>
+      <div class="field">
+        <label>Modo de partida</label>
+        <div class="seg" id="seg-mode" role="group" aria-label="Modo de partida">
+          <button data-val="unica">Rodada única</button>
+          <button data-val="500">Até 500 pontos</button>
+        </div>
+        <div class="seg-hint" id="mode-hint"></div>
+      </div>
+      <button class="btn btn-play" id="btn-create">Criar sala</button>
+    </div>
+
+    <div class="panel" id="panel-join">
+      <h3>Entrar numa sala</h3>
+      <div class="field">
+        <label for="input-join-id">ID da sala</label>
+        <input id="input-join-id" class="code-input" type="text" maxlength="8" autocomplete="off"
+          autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+      </div>
+      <div class="field">
+        <label for="input-join-pass">Senha da sala</label>
+        <input id="input-join-pass" type="text" maxlength="24" autocomplete="off" placeholder="Senha que o anfitrião criou">
+      </div>
+      <button class="btn btn-join" id="btn-join">Entrar na sala</button>
+      <div class="field-hint" id="join-hint" style="text-align:center"></div>
+    </div>
+
+    <p class="net-note">Funciona entre celulares em redes diferentes (Wi-Fi ou dados móveis),
+      em qualquer distância. Quem cria a sala comanda a partida no próprio
+      aparelho e precisa ficar nela até o fim.</p>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btn-rules-home">Como jogar</button>
+      <button class="btn btn-ghost" id="btn-score-home">Placar</button>
+    </div>
+
+    <div class="toggles">
+      <button class="toggle" id="toggle-sound" aria-pressed="true"><span>Som</span><span class="pill"></span></button>
+      <button class="toggle" id="toggle-vibration" aria-pressed="true"><span>Vibração</span><span class="pill"></span></button>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center">Seu histórico neste aparelho</h3>
+      <div class="history">
+        <div><div class="h-num" id="hist-rounds">0</div><div class="h-lab">rodadas vencidas</div></div>
+        <div><div class="h-num" id="hist-matches">0</div><div class="h-lab">partidas vencidas</div></div>
+        <div><div class="h-num" id="hist-played">0</div><div class="h-lab">partidas jogadas</div></div>
+      </div>
+    </div>
+    <p class="deck-check" id="deck-check-home"></p>
+  </section>
+
+  <!-- ============ LOBBY ============ -->
+  <section id="screen-lobby" class="hidden">
+    <div class="lobby-head">
+      <h2 style="font-size:24px;font-weight:800">Sala de espera</h2>
+      <div class="spacer"></div>
+      <button class="chat-btn" data-open-chat aria-label="Abrir o chat da sala">
+        <svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2z"/></svg>
+        Chat<span class="chat-badge hidden" data-chat-badge>0</span>
+      </button>
+    </div>
+
+    <div class="room-code-box">
+      <div class="room-code-lab">ID da sala</div>
+      <div class="room-code" id="lobby-room-id">------</div>
+      <div class="room-meta" id="lobby-room-meta"></div>
+    </div>
+
+    <div class="invite-link hidden" id="invite-link-box"></div>
+    <button class="btn btn-play" id="btn-copy-invite">Copiar link da sala</button>
+    <p class="net-note" id="invite-note">Envie o link da sala para os amigos: quem abrir cai
+      direto na entrada desta sala, só precisando digitar o nome e a senha.</p>
+
+    <div class="panel">
+      <h3 id="lobby-players-title">Jogadores (0/6)</h3>
+      <div class="player-list" id="lobby-players"></div>
+    </div>
+
+    <button class="btn btn-join hidden" id="btn-start-game">Começar a partida</button>
+    <p class="net-note hidden" id="lobby-wait-note">Aguardando o anfitrião começar a partida…
+      Aproveite para conversar no chat!</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btn-rules-lobby">Como jogar</button>
+      <button class="btn btn-ghost" id="btn-leave-lobby">Sair da sala</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" class="hidden">
+    <div class="topbar">
+      <button class="icon-btn" id="btn-menu" aria-label="Menu da partida">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.6" rx="1.3"/><rect x="4" y="10.7" width="16" height="2.6" rx="1.3"/><rect x="4" y="16.4" width="16" height="2.6" rx="1.3"/></svg>
+      </button>
+      <div class="match-info" id="match-info"></div>
+      <button class="chat-btn" data-open-chat aria-label="Abrir o chat da sala">
+        <svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2z"/></svg>
+        Chat<span class="chat-badge hidden" data-chat-badge>0</span>
+      </button>
+      <button class="icon-btn" id="btn-sound-quick" aria-label="Ligar ou desligar som e vibração">
+        <svg viewBox="0 0 24 24" id="sound-icon"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16 8.8a4.4 4.4 0 0 1 0 6.4l-1.2-1.2a2.8 2.8 0 0 0 0-4L16 8.8z"/><path d="M18.4 6a8 8 0 0 1 0 12l-1.2-1.2a6.4 6.4 0 0 0 0-9.6L18.4 6z"/></svg>
+      </button>
+    </div>
+    <div class="score-strip" id="score-strip"></div>
+
+    <div class="table" id="table">
+      <div id="seats"></div>
+      <div class="center-piles">
+        <div class="piles">
+          <div class="pile-wrap">
+            <button class="draw-pile" id="draw-pile" aria-label="Monte de compra. Toque para comprar uma carta">
+              <span class="stack-shadow"></span>
+              <span id="draw-card-slot"></span>
+              <span class="deck-count" id="deck-count">0</span>
+            </button>
+            <span class="pile-lab">Comprar</span>
+          </div>
+          <div class="pile-wrap">
+            <div id="discard-slot"></div>
+            <span class="pile-lab">Descarte</span>
+          </div>
+        </div>
+        <div class="color-indicator" id="color-indicator"></div>
+        <div class="turn-arrow"><span class="spin">↻</span> <span id="turn-label"></span></div>
+      </div>
+    </div>
+
+    <div class="message-bar" id="message-bar" aria-live="polite"></div>
+
+    <div class="hand-zone">
+      <div class="swap-panel hidden" id="swap-panel" role="group" aria-label="Escolher com quem trocar de mãos">
+        <div class="swap-panel-title">⇄ Trocar de Mãos</div>
+        <div class="swap-panel-sub">Escolha com quem trocar: toque em um jogador abaixo.</div>
+        <div class="swap-grid" id="swap-grid"></div>
+        <button class="swap-cancel" id="btn-swap-cancel">Cancelar e voltar</button>
+      </div>
+      <div class="hand-head">
+        <div class="who" id="hand-who">Sua mão</div>
+        <div class="hand-actions">
+          <button class="small-btn hidden" id="btn-pass">Passar a vez</button>
+          <button class="small-btn primary hidden" id="btn-draw">Comprar carta</button>
+          <button id="btn-uno" aria-label="Gritar UNO">UNO!</button>
+        </div>
+      </div>
+      <div id="hand"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ CHAT ============ -->
+<div id="chat-drawer" class="hidden" role="dialog" aria-label="Chat da sala">
+  <div class="chat-sheet">
+    <div class="chat-head">
+      <h2>Chat da sala</h2>
+      <span class="chat-room" id="chat-room-label"></span>
+      <button class="chat-close" id="btn-chat-close" aria-label="Fechar o chat">✕</button>
+    </div>
+    <div id="chat-messages"></div>
+    <form class="chat-form" id="chat-form">
+      <input id="chat-input" type="text" maxlength="240" autocomplete="off"
+        placeholder="Escreva uma mensagem…" aria-label="Mensagem do chat">
+      <button type="submit" id="btn-chat-send">Enviar</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="overlay hidden" id="overlay-rules">
+  <div class="sheet" role="dialog" aria-label="Regras do jogo">
+    <h2>Como jogar</h2>
+    <p class="sheet-sub">Online com 2 a 6 pessoas reais. O sentido é sempre horário ↻.</p>
+    <div class="rules-body">
+      <h4>Salas online</h4>
+      <p>Quem cria a sala escolhe a senha e o modo de partida; o <b>ID da sala</b> é gerado automaticamente, junto com um <b>link direto da sala</b>. Envie o link (e a senha) para os amigos: quem abrir cai direto na entrada da sala, só precisando digitar o nome e a senha. Como alternativa, também dá para entrar digitando o ID e a senha manualmente. Quando todos entrarem (2 a 6 pessoas), o anfitrião aperta <b>Começar a partida</b>.</p>
+      <p>A conexão é direta entre os celulares, pela internet e funciona entre Wi-Fi e dados móveis, em qualquer distância. Quem criou a sala comanda a partida no próprio aparelho e precisa ficar nela até o fim: se o anfitrião sair, a sala acaba para todos. Se um convidado cair, ele pode voltar entrando de novo com o <b>mesmo nome</b>, ID e senha.</p>
+      <h4>Chat da sala</h4>
+      <p>Toque em <b>Chat</b> na sala de espera ou durante a partida para conversar com todo mundo. Para ninguém inundar a conversa, cada jogador pode enviar <b>1 mensagem a cada 5 segundos</b>: o botão mostra a contagem regressiva, e você pode ir digitando a próxima enquanto espera. As mensagens ficam só dentro da sala.</p>
+      <h4>Objetivo</h4>
+      <p>Ser o primeiro a ficar sem cartas. Na sua vez, jogue uma carta que combine com a do topo do descarte por <b>cor</b>, <b>número</b> ou <b>símbolo</b>. As cartas que você pode jogar ficam levantadas e brilhando.</p>
+      <h4>Sem carta jogável?</h4>
+      <p>Toque no monte para comprar 1 carta. Se ela puder ser jogada, você pode jogá-la na hora ou passar a vez. Se não puder, a vez passa sozinha.</p>
+      <h4>Cartas especiais</h4>
+      <ul>
+        <li><b>+2 Comprar Duas</b>: o próximo compra 2 cartas e perde a vez. Pode ser jogada na mesma cor ou sobre outro +2. Não acumula.</li>
+        <li><b>Curinga</b>: jogue a qualquer momento e escolha a próxima cor.</li>
+        <li><b>Curinga +4</b>: escolha a cor; o próximo compra 4 e perde a vez. Pelas regras, só pode ser jogado se você <b>não tiver</b> nenhuma carta da cor atual, mas dá para <b>blefar</b> tocando nele duas vezes. Quem recebe pode <b>desafiar</b>: se você tinha a cor, você compra 4; se não tinha, quem desafiou compra 6 e perde a vez.</li>
+        <li><b>Curinga Trocar de Mãos</b>: ao tocar na carta, abre um painel logo acima das suas cartas: escolha um adversário ali, troque todas as suas cartas pelas dele e depois escolha a cor. Dá para cancelar e voltar sem jogar a carta.</li>
+      </ul>
+      <h4>Regra do UNO!</h4>
+      <p>Ao ficar com 1 carta, aperte o botão <b>UNO!</b> antes de o próximo jogador jogar. Você pode apertar já quando tiver 2 cartas, para deixar o grito pronto. Se esquecer, compra 2 cartas de penalidade. Vale para todo mundo, inclusive o anfitrião!</p>
+      <h4>Pontuação</h4>
+      <ul>
+        <li>Cartas numéricas valem o número impresso.</li>
+        <li>+2 vale 20 pontos. Todos os Curingas valem 50.</li>
+        <li>Quem vence a rodada soma os pontos das cartas que sobraram nas mãos dos adversários.</li>
+        <li>Se a última carta for +2 ou +4, o próximo compra as cartas antes da contagem.</li>
+        <li>No modo até 500, vence a partida quem alcançar 500 pontos primeiro.</li>
+      </ul>
+      <h4>O baralho: 93 cartas</h4>
+      <p>Para cada cor (● vermelho, ■ azul, ▲ verde, ◆ amarelo): um 0, dois de cada número de 1 a 9 e dois +2, ou seja, 21 por cor, 84 no total. Mais 4 Curingas, 4 Curingas +4 e 1 Trocar de Mãos. Não existem cartas Inverter nem Pular.</p>
+      <p class="deck-check" id="deck-check-rules" style="text-align:left"></p>
+    </div>
+    <button class="btn btn-play" data-close="overlay-rules">Entendi, vamos jogar!</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay-menu">
+  <div class="sheet" role="dialog" aria-label="Menu da partida">
+    <h2>Menu</h2>
+    <p class="sheet-sub" id="menu-sub"></p>
+    <div id="menu-scores"></div>
+    <button class="btn btn-play" id="btn-menu-close">Voltar ao jogo</button>
+    <button class="btn btn-ghost" id="btn-rules-menu">Como jogar</button>
+    <div class="toggles" style="margin-top:10px">
+      <button class="toggle" id="toggle-sound-menu"><span>Som</span><span class="pill"></span></button>
+      <button class="toggle" id="toggle-vibration-menu"><span>Vibração</span><span class="pill"></span></button>
+    </div>
+    <button class="btn btn-ghost hidden" id="btn-menu-lobby">Encerrar e voltar todos à sala de espera</button>
+    <button class="btn btn-ghost" id="btn-menu-leave">Sair da sala</button>
+    <p class="sheet-sub" style="margin:12px 0 0;font-size:13px">A partida continua para todo mundo enquanto este menu estiver aberto.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay-score">
+  <div class="sheet" role="dialog" aria-label="Placar">
+    <h2>Placar</h2>
+    <p class="sheet-sub" id="score-sub">Última partida neste aparelho</p>
+    <div id="score-body"></div>
+    <button class="btn btn-play" data-close="overlay-score">Fechar</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay-color">
+  <div class="sheet" role="dialog" aria-label="Escolher a cor">
+    <h2 id="color-title">Escolha a próxima cor</h2>
+    <p class="sheet-sub" id="color-sub"></p>
+    <div class="color-grid" id="color-grid"></div>
+    <button class="btn btn-ghost" id="btn-color-cancel">Cancelar jogada</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay-challenge">
+  <div class="sheet" role="dialog" aria-label="Desafio do mais quatro">
+    <h2 id="challenge-title">Você recebeu um +4!</h2>
+    <p class="sheet-sub" id="challenge-sub"></p>
+    <button class="btn btn-play" id="btn-challenge-accept">Aceitar e comprar 4 cartas</button>
+    <button class="btn btn-ghost" id="btn-challenge-do">Desafiar!</button>
+    <p class="sheet-sub" style="margin:12px 0 0;font-size:13px">Desafiar: se quem jogou tinha uma carta da cor anterior, ele compra 4 e você joga. Se não tinha, você compra 6 e perde a vez.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay-roundend">
+  <div class="sheet" role="dialog" aria-label="Fim da rodada">
+    <div class="trophy" id="roundend-emoji">🏆</div>
+    <h2 id="roundend-title"></h2>
+    <p class="sheet-sub" id="roundend-sub"></p>
+    <div id="roundend-body"></div>
+    <button class="btn btn-play hidden" id="btn-next-round">Próxima rodada</button>
+    <button class="btn btn-play hidden" id="btn-new-match">Jogar outra partida</button>
+    <p class="sheet-sub hidden" id="roundend-wait" style="margin-top:12px">Aguardando o anfitrião…</p>
+    <button class="btn btn-ghost" id="btn-roundend-leave">Sair da sala</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="uno-shout">UNO!<small id="uno-shout-who"></small></div>
+
+<script>
+"use strict";
+/* ================================================================
+   JOGO DE CARTAS 93: online para 2 a 6 pessoas reais, sem robôs.
+   Sem servidor e sem banco de dados: quem cria a sala (anfitrião)
+   comanda a partida no próprio aparelho; os convidados se conectam
+   pela internet via WebRTC (PeerJS), com retransmissão (relay TURN)
+   gratuita para atravessar redes móveis e Wi-Fi diferentes.
+   Baralho exato de 93 cartas, sem Inverter e sem Pular.
+   ================================================================ */
+
+/* ---------- Constantes ---------- */
+const COLORS = [
+  { id:"vermelho", nome:"Vermelho", css:"red",    hex:"#e63b4e", sym:"●" },
+  { id:"azul",     nome:"Azul",     css:"blue",   hex:"#2470e0", sym:"■" },
+  { id:"verde",    nome:"Verde",    css:"green",  hex:"#17a35c", sym:"▲" },
+  { id:"amarelo",  nome:"Amarelo",  css:"yellow", hex:"#f5b301", sym:"◆" }
+];
+const colorById = id => COLORS.find(c => c.id === id);
+const SEAT_COLORS = ["#e63b4e","#2470e0","#17a35c","#f5a301","#8b5cf6","#0ea5b7"];
+const MODE_HINTS = {
+  unica:"Uma rodada só. Quem ficar sem cartas vence e soma os pontos.",
+  "500":"Várias rodadas. Vence a partida quem chegar a 500 pontos."
+};
+const MIN_PLAYERS = 2, MAX_PLAYERS = 6;
+const CHAT_COOLDOWN_MS = 5000;
+const CHAT_MAX_LEN = 240;
+/* STUN descobre o caminho direto; o TURN gratuito do PeerJS retransmite
+   a conexão quando a rede móvel/Wi-Fi bloqueia o caminho direto. */
+const ICE_CONFIG = {
+  iceServers: [
+    { urls:"stun:stun.l.google.com:19302" },
+    { urls:"stun:stun1.l.google.com:19302" },
+    { urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],
+      username:"peerjs", credential:"peerjsp" }
+  ],
+  sdpSemantics:"unified-plan"
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Baralho: exatamente 93 cartas ---------- */
+let cardSeq = 0;
+function buildDeck(){
+  const deck = [];
+  for (const cor of COLORS){
+    deck.push({ id:++cardSeq, tipo:"numero", cor:cor.id, valor:0 });
+    for (let n = 1; n <= 9; n++){
+      deck.push({ id:++cardSeq, tipo:"numero", cor:cor.id, valor:n });
+      deck.push({ id:++cardSeq, tipo:"numero", cor:cor.id, valor:n });
+    }
+    deck.push({ id:++cardSeq, tipo:"mais2", cor:cor.id });
+    deck.push({ id:++cardSeq, tipo:"mais2", cor:cor.id });
+  }
+  for (let i = 0; i < 4; i++) deck.push({ id:++cardSeq, tipo:"curinga", cor:null });
+  for (let i = 0; i < 4; i++) deck.push({ id:++cardSeq, tipo:"curinga4", cor:null });
+  deck.push({ id:++cardSeq, tipo:"troca", cor:null });
+  return deck;
+}
+function verifyDeck(){
+  const deck = buildDeck();
+  const conta = t => deck.filter(c => c.tipo === t).length;
+  const porCor = id => deck.filter(c => c.cor === id).length;
+  const proibidas = deck.filter(c => ["inverter","pular","personalizavel"].includes(c.tipo)).length;
+  const ok =
+    deck.length === 93 &&
+    COLORS.every(c => porCor(c.id) === 21) &&
+    conta("curinga") === 4 && conta("curinga4") === 4 && conta("troca") === 1 &&
+    conta("mais2") === 8 && conta("numero") === 76 && proibidas === 0 &&
+    COLORS.every(c => deck.filter(x => x.cor === c.id && x.tipo === "numero" && x.valor === 0).length === 1);
+  console.assert(ok, "Baralho inválido!", { total: deck.length });
+  console.info("[93] Baralho verificado:", deck.length, "cartas · 21 por cor · 4 Curingas · 4 Curingas +4 · 1 Troca · nenhuma carta proibida.");
+  return ok;
+}
+const DECK_OK = verifyDeck();
+
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function cardPoints(card){
+  if (card.tipo === "numero") return card.valor;
+  if (card.tipo === "mais2") return 20;
+  return 50;
+}
+function cardLabel(card){
+  if (card.tipo === "numero") return card.valor + " " + colorById(card.cor).nome.toLowerCase();
+  if (card.tipo === "mais2") return "+2 " + colorById(card.cor).nome.toLowerCase();
+  if (card.tipo === "curinga") return "Curinga";
+  if (card.tipo === "curinga4") return "Curinga +4";
+  return "Trocar de Mãos";
+}
+function canPlay(card, hand, top, currentColor){
+  if (card.tipo === "curinga" || card.tipo === "troca") return true;
+  if (card.tipo === "curinga4"){
+    return !hand.some(c => c.id !== card.id && c.cor === currentColor);
+  }
+  if (card.cor === currentColor) return true;
+  if (card.tipo === "numero" && top.tipo === "numero" && card.valor === top.valor) return true;
+  if (card.tipo === "mais2" && top.tipo === "mais2") return true;
+  return false;
+}
+function invalidReason(card, hand, top, currentColor){
+  const corAtual = colorById(currentColor);
+  let extra = "";
+  if (top.tipo === "numero") extra = ", o número " + top.valor;
+  if (top.tipo === "mais2") extra = " ou outro +2";
+  return "Combine a cor " + corAtual.nome.toLowerCase() + " " + corAtual.sym + extra + ", ou jogue um Curinga.";
+}
+function sortHand(hand){
+  const ordem = { vermelho:0, azul:1, verde:2, amarelo:3 };
+  return hand.slice().sort((a,b) => {
+    const ca = a.cor ? ordem[a.cor] : 9, cb = b.cor ? ordem[b.cor] : 9;
+    if (ca !== cb) return ca - cb;
+    const va = a.tipo === "numero" ? a.valor : a.tipo === "mais2" ? 10 : 20;
+    const vb = b.tipo === "numero" ? b.valor : b.tipo === "mais2" ? 10 : 20;
+    return va - vb;
+  });
+}
+
+/* ---------- Configurações e histórico salvos no aparelho ---------- */
+const store = {
+  get(key, fallback){
+    try { const v = localStorage.getItem("jogo93." + key); return v ? JSON.parse(v) : fallback; }
+    catch(e){ return fallback; }
+  },
+  set(key, value){
+    try { localStorage.setItem("jogo93." + key, JSON.stringify(value)); } catch(e){}
+  }
+};
+const settings = Object.assign(
+  { mode:"unica", sound:true, vibration:true, name:"" },
+  store.get("settings", {})
+);
+const history93 = Object.assign(
+  { roundsWon:0, matchesWon:0, matchesPlayed:0 },
+  store.get("history", {})
+);
+let lastScoreboard = store.get("scoreboard", null);
+function saveSettings(){ store.set("settings", settings); }
+function saveHistory(){ store.set("history", history93); }
+
+/* ---------- Som (sintetizado) e vibração ---------- */
+let audioCtx = null;
+function beep(freq, dur, delay, type, vol){
+  if (!settings.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type || "sine"; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol || 0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  } catch(e){}
+}
+const sfx = {
+  play(){ beep(520, .12, 0, "triangle"); beep(780, .14, .07, "triangle"); },
+  draw(){ beep(340, .1, 0, "sine", .08); },
+  error(){ beep(160, .18, 0, "sawtooth", .06); },
+  special(){ beep(660,.12,0,"square",.05); beep(880,.12,.09,"square",.05); beep(1100,.18,.18,"square",.05); },
+  uno(){ beep(880,.14,0,"triangle",.16); beep(1174,.22,.12,"triangle",.16); },
+  win(){ [523,659,784,1046].forEach((f,i)=>beep(f,.28,i*.14,"triangle",.15)); },
+  lose(){ [440,349,293].forEach((f,i)=>beep(f,.3,i*.16,"triangle",.12)); },
+  swap(){ beep(500,.16,0,"sine",.12); beep(750,.16,.12,"sine",.12); beep(500,.2,.24,"sine",.12); },
+  chat(){ beep(980, .09, 0, "sine", .05); },
+  join(){ beep(660,.12,0,"triangle",.1); beep(880,.16,.1,"triangle",.1); }
+};
+function vibrate(pattern){
+  if (settings.vibration && navigator.vibrate) { try { navigator.vibrate(pattern); } catch(e){} }
+}
+let toastTimer = null;
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+}
+function shoutUno(who){
+  $("uno-shout-who").textContent = who;
+  const el = $("uno-shout");
+  el.classList.add("show");
+  sfx.uno(); vibrate(60);
+  setTimeout(() => el.classList.remove("show"), 1300);
+}
+
+/* ---------- Estado da conexão e da tela ---------- */
+const Net = {
+  role:null,            /* 'host' | 'guest' */
+  peer:null, conn:null, /* conn: conexão do convidado com o anfitrião */
+  roomId:null, password:null, myPid:null, myName:"",
+  connecting:false, intentionalLeave:false, welcomed:false,
+  joinTimer:null, createAttempts:0
+};
+let V = null;           /* última visão da sala recebida/comandada */
+const Local = {
+  swapPicking:false, pendingSwapCard:null,
+  bluffCardId:null, bluffUntil:0,
+  lastTopId:null, seenHandIds:new Set(),
+  colorResolve:null, countedRoundEndId:null
+};
+
+/* ---------- Chat (cliente) ---------- */
+let chatMessages = [];
+let chatOpen = false;
+let chatUnread = 0;
+let chatCooldownUntil = 0;
+let chatCooldownTimer = null;
+
+function chatColorFor(pid){
+  if (!V) return SEAT_COLORS[0];
+  const idx = V.players.findIndex(p => p.pid === pid);
+  return SEAT_COLORS[(idx < 0 ? 0 : idx) % SEAT_COLORS.length];
+}
+function renderChat(){
+  const box = $("chat-messages");
+  if (!chatMessages.length){
+    box.innerHTML = '<div class="chat-empty">Nenhuma mensagem ainda.<br>Diga oi para o pessoal da sala!</div>';
+    return;
+  }
+  box.innerHTML = chatMessages.map(m => {
+    if (m.system) return '<div class="chat-system">' + esc(m.text) + '</div>';
+    const mine = m.pid === Net.myPid;
+    return '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+      '<div class="chat-who"' + (mine ? "" : ' style="color:' + chatColorFor(m.pid) + '"') + '>' +
+        esc(mine ? "Você" : m.name) + '</div>' +
+      '<div class="chat-text">' + esc(m.text) + '</div></div>';
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+function updateChatBadges(){
+  document.querySelectorAll("[data-chat-badge]").forEach(b => {
+    b.textContent = chatUnread > 9 ? "9+" : String(chatUnread);
+    b.classList.toggle("hidden", chatUnread === 0);
+  });
+}
+function addChatMessage(msg, opts){
+  opts = opts || {};
+  chatMessages.push(msg);
+  if (chatMessages.length > 120) chatMessages = chatMessages.slice(-120);
+  if (!opts.silent && !chatOpen && !msg.system && msg.pid !== Net.myPid){
+    chatUnread++;
+    updateChatBadges();
+    sfx.chat();
+  }
+  if (chatOpen) renderChat();
+}
+function openChat(){
+  chatOpen = true;
+  chatUnread = 0;
+  updateChatBadges();
+  $("chat-room-label").textContent = Net.roomId ? "Sala " + Net.roomId : "";
+  $("chat-drawer").classList.remove("hidden");
+  renderChat();
+  updateChatSendButton();
+}
+function closeChat(){
+  chatOpen = false;
+  $("chat-drawer").classList.add("hidden");
+  if (document.activeElement) document.activeElement.blur();
+}
+function chatCooldownRemaining(){
+  return Math.max(0, chatCooldownUntil - Date.now());
+}
+function updateChatSendButton(){
+  const btn = $("btn-chat-send");
+  const remaining = chatCooldownRemaining();
+  if (remaining > 0){
+    btn.disabled = true;
+    btn.textContent = "Enviar (" + Math.ceil(remaining / 1000) + ")";
+  } else {
+    btn.disabled = false;
+    btn.textContent = "Enviar";
+  }
+}
+function startChatCooldown(ms){
+  chatCooldownUntil = Date.now() + (ms || CHAT_COOLDOWN_MS);
+  updateChatSendButton();
+  clearInterval(chatCooldownTimer);
+  chatCooldownTimer = setInterval(() => {
+    updateChatSendButton();
+    if (chatCooldownRemaining() <= 0) clearInterval(chatCooldownTimer);
+  }, 200);
+}
+function sendChatFromInput(){
+  const input = $("chat-input");
+  const text = input.value.trim().slice(0, CHAT_MAX_LEN);
+  if (!text) return;
+  const remaining = chatCooldownRemaining();
+  if (remaining > 0){
+    toast("Aguarde " + Math.ceil(remaining / 1000) + "s para enviar outra mensagem.");
+    return;
+  }
+  if (!Net.role || !V){ toast("Entre numa sala para conversar no chat."); return; }
+  input.value = "";
+  startChatCooldown(CHAT_COOLDOWN_MS);
+  sendIntent({ kind:"chat", text });
+}
+
+/* ---------- Desenho das cartas ---------- */
+function cardHTML(card){
+  if (!card) return '<div class="card back"><div class="back-ring"><span>93</span></div></div>';
+  if (card.tipo === "curinga" || card.tipo === "curinga4" || card.tipo === "troca"){
+    const centro = card.tipo === "curinga" ? "★" : card.tipo === "curinga4" ? "+4" : "⇄";
+    const rotulo = card.tipo === "troca" ? "TROCA" : "CURINGA";
+    return '<div class="card wild" role="img" aria-label="' + esc(cardLabel(card)) + '">' +
+      '<div class="corner tl">' + centro + '</div><div class="corner br">' + centro + '</div>' +
+      '<div class="oval"><div class="pinwheel"><span>' + centro + '</span></div></div>' +
+      '<div class="wild-lab">' + rotulo + '</div></div>';
+  }
+  const cor = colorById(card.cor);
+  const valor = card.tipo === "mais2" ? "+2" : String(card.valor);
+  return '<div class="card ' + cor.css + '" role="img" aria-label="' + esc(cardLabel(card)) + '">' +
+    '<div class="corner tl">' + valor + '<span class="sym">' + cor.sym + '</span></div>' +
+    '<div class="corner br">' + valor + '<span class="sym">' + cor.sym + '</span></div>' +
+    '<div class="oval"><div class="big">' + valor + '</div></div></div>';
+}
+const initialOf = name => (String(name || "?").trim().charAt(0) || "?").toUpperCase();
+
+/* ---------- Renderização a partir da visão da sala ---------- */
+/* Mensagem vinda do anfitrião é texto puro: escapa tudo e só então
+   transforma **trecho** em negrito, sem executar HTML de outro jogador. */
+function renderRichText(text){
+  return esc(text).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+}
+function me(){ return V ? V.players.find(p => p.pid === Net.myPid) : null; }
+function isMyTurn(){ return !!(V && V.phase === "playing" && V.turnPid === Net.myPid && !V.busy); }
+function myPlayable(){
+  if (!V || !V.topCard) return [];
+  const hand = V.myHand || [];
+  if (V.drawnCardId) return hand.filter(c => c.id === V.drawnCardId && canPlay(c, hand, V.topCard, V.currentColor));
+  return hand.filter(c => canPlay(c, hand, V.topCard, V.currentColor));
+}
+function showScreen(name){
+  $("screen-home").classList.toggle("hidden", name !== "home");
+  $("screen-lobby").classList.toggle("hidden", name !== "lobby");
+  $("screen-game").classList.toggle("hidden", name !== "game");
+}
+function hideAllOverlays(){
+  document.querySelectorAll(".overlay").forEach(o => o.classList.add("hidden"));
+}
+
+function applyView(view){
+  V = view;
+  if (view.screen === "lobby"){
+    showScreen("lobby");
+    renderLobby();
+    $("overlay-roundend").classList.add("hidden");
+    $("overlay-challenge").classList.add("hidden");
+  } else {
+    showScreen("game");
+    renderGame();
+    syncChallengeOverlay();
+    syncRoundEndOverlay();
+  }
+  if (chatOpen) renderChat();
+}
+
+function renderLobby(){
+  $("lobby-room-id").textContent = V.roomId;
+  const host = V.players.find(p => p.isHost);
+  $("lobby-room-meta").innerHTML =
+    (V.mode === "500" ? "Partida até <b>500 pontos</b>" : "<b>Rodada única</b>") +
+    " · anfitrião: <b>" + esc(host ? host.name : "") + "</b>" +
+    (Net.role === "host" ? ' · senha: <b>' + esc(Net.password) + "</b>" : "");
+  $("lobby-players-title").textContent = "Jogadores (" + V.players.length + "/" + MAX_PLAYERS + ")";
+  let rows = V.players.map((p, i) =>
+    '<div class="player-row">' +
+      '<span class="avatar-dot" style="background:' + SEAT_COLORS[i % SEAT_COLORS.length] + '">' + esc(initialOf(p.name)) + '</span>' +
+      '<span class="pname">' + esc(p.name) + '</span>' +
+      (p.isHost ? '<span class="tag host">anfitrião</span>' : "") +
+      (p.pid === Net.myPid ? '<span class="tag me">você</span>' : "") +
+    '</div>').join("");
+  for (let i = V.players.length; i < MAX_PLAYERS; i++){
+    rows += '<div class="player-row empty">Aguardando jogador…</div>';
+  }
+  $("lobby-players").innerHTML = rows;
+  const linkBox = $("invite-link-box");
+  const roomLink = roomInviteLink(V.roomId);
+  linkBox.innerHTML = '<span class="invite-lab">Link direto da sala</span>' +
+    '<a href="' + esc(roomLink) + '">' + esc(roomLink) + "</a>";
+  linkBox.classList.remove("hidden");
+  $("btn-copy-invite").textContent = "Copiar link da sala";
+  $("invite-note").textContent = "Envie o link da sala para os amigos: quem abrir cai direto na entrada desta sala, " +
+    "só precisando digitar o nome e a senha. Como alternativa manual, dá para entrar digitando o ID " + V.roomId + " e a senha.";
+  const startBtn = $("btn-start-game");
+  if (Net.role === "host"){
+    startBtn.classList.remove("hidden");
+    $("lobby-wait-note").classList.add("hidden");
+    startBtn.disabled = V.players.length < MIN_PLAYERS;
+    startBtn.textContent = V.players.length < MIN_PLAYERS
+      ? "Aguardando pelo menos 2 jogadores…"
+      : "Começar a partida (" + V.players.length + " jogadores)";
+  } else {
+    startBtn.classList.add("hidden");
+    $("lobby-wait-note").classList.remove("hidden");
+  }
+}
+
+/* Posições dos adversários ao redor da mesa (1 a 5 adversários) */
+const SEAT_SLOTS = {
+  1: [{ left:"50%", top:"8px",  transform:"translateX(-50%)" }],
+  2: [{ left:"4px", top:"50%", transform:"translateY(-62%)" },
+      { right:"4px", top:"50%", transform:"translateY(-62%)" }],
+  3: [{ left:"2px", top:"50%", transform:"translateY(-62%)" },
+      { left:"50%", top:"8px",  transform:"translateX(-50%)" },
+      { right:"2px", top:"50%", transform:"translateY(-62%)" }],
+  4: [{ left:"2px", top:"52%", transform:"translateY(-62%)" },
+      { left:"33%", top:"8px",  transform:"translateX(-50%)" },
+      { left:"67%", top:"8px",  transform:"translateX(-50%)" },
+      { right:"2px", top:"52%", transform:"translateY(-62%)" }],
+  5: [{ left:"2px", top:"56%", transform:"translateY(-62%)" },
+      { left:"21%", top:"8px",  transform:"translateX(-50%)" },
+      { left:"50%", top:"8px",  transform:"translateX(-50%)" },
+      { left:"79%", top:"8px",  transform:"translateX(-50%)" },
+      { right:"2px", top:"56%", transform:"translateY(-62%)" }]
+};
+
+/* Painel do Trocar de Mãos, logo acima das cartas da mão: um botão
+   grande por adversário (1 a 5), sem cobrir os jogadores da mesa. */
+function renderSwapPanel(){
+  const panel = $("swap-panel");
+  if (!Local.swapPicking || !V || V.phase !== "playing"){
+    panel.classList.add("hidden");
+    return;
+  }
+  const opponents = V.players
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => p.pid !== Net.myPid);
+  const grid = $("swap-grid");
+  grid.className = "swap-grid" + (opponents.length === 1 ? " single" : "");
+  grid.innerHTML = opponents.map(({ p, idx }) =>
+    '<button class="swap-choice" data-swap-target="' + p.pid + '"' +
+      ' aria-label="Trocar de mãos com ' + esc(p.name) + ', que tem ' + p.handCount + ' cartas">' +
+      '<span class="avatar-dot" style="background:' + SEAT_COLORS[idx % SEAT_COLORS.length] + '">' +
+        esc(initialOf(p.name)) + '</span>' +
+      '<span class="swap-who"><span class="swap-name">' + esc(p.name) + (p.isHost ? " ★" : "") + '</span>' +
+      '<span class="swap-count">' + p.handCount + " carta" + (p.handCount === 1 ? "" : "s") +
+        (p.connected ? "" : " · desconectado") + '</span></span>' +
+      '<span class="swap-arrows" aria-hidden="true">⇄</span></button>'
+  ).join("");
+  grid.querySelectorAll("[data-swap-target]").forEach(btn => {
+    btn.addEventListener("click", () => onAvatarTap(Number(btn.dataset.swapTarget)));
+  });
+  panel.classList.remove("hidden");
+}
+
+function renderGame(){
+  const myIdx = V.players.findIndex(p => p.pid === Net.myPid);
+  const opponents = [];
+  for (let k = 1; k < V.players.length; k++){
+    const idx = (myIdx + k) % V.players.length;
+    opponents.push({ p:V.players[idx], idx });
+  }
+  const slots = SEAT_SLOTS[opponents.length] || SEAT_SLOTS[3];
+  const compact = opponents.length >= 4;
+  $("seats").innerHTML = opponents.map(({ p, idx }, i) => {
+    const slot = slots[i] || slots[slots.length - 1];
+    const style = Object.keys(slot).map(k => k + ":" + slot[k]).join(";");
+    const backs = Math.min(p.handCount, 7);
+    let fan = "";
+    for (let j = 0; j < backs; j++) fan += '<div class="mini-back">93</div>';
+    const active = V.phase === "playing" && V.turnPid === p.pid;
+    return '<div class="seat' + (compact ? " compact" : "") + (active ? " active" : "") +
+      (Local.swapPicking ? " targetable" : "") + (p.connected ? "" : " off") + '" style="' + style + '">' +
+      '<button class="avatar" data-avatar="' + p.pid + '" style="background:' + SEAT_COLORS[idx % SEAT_COLORS.length] + '"' +
+        ' aria-label="' + esc(p.name) + ', ' + p.handCount + ' cartas">' +
+        esc(initialOf(p.name)) + '<span class="count-badge">' + p.handCount + '</span></button>' +
+      '<div class="rname">' + esc(p.name) + (p.isHost ? " ★" : "") + '</div>' +
+      '<div class="rscore">' + (p.connected ? p.score + " pts" : "desconectado") + '</div>' +
+      '<div class="mini-fan">' + fan + '</div>' +
+      '<div class="thinking">' + (active ? "jogando…" : "") + '</div></div>';
+  }).join("");
+  document.querySelectorAll("[data-avatar]").forEach(btn => {
+    btn.addEventListener("click", () => onAvatarTap(Number(btn.dataset.avatar)));
+  });
+
+  $("draw-card-slot").innerHTML = cardHTML(null);
+  $("deck-count").textContent = V.deckCount;
+  const topChanged = V.topCard && V.topCard.id !== Local.lastTopId;
+  $("discard-slot").innerHTML = '<div class="' + (topChanged ? "discard-pop" : "") + '">' + cardHTML(V.topCard) + '</div>';
+  if (V.topCard) Local.lastTopId = V.topCard.id;
+  const cor = colorById(V.currentColor);
+  $("color-indicator").innerHTML =
+    '<span class="dot" style="background:' + cor.hex + '">' + cor.sym + '</span> Cor atual: ' + cor.nome;
+  $("color-indicator").style.borderColor = cor.hex;
+  const turnPlayer = V.players.find(p => p.pid === V.turnPid);
+  $("turn-label").textContent = V.phase === "playing" && turnPlayer
+    ? (V.turnPid === Net.myPid ? "Sua vez" : "Vez de " + turnPlayer.name) : "";
+  $("match-info").innerHTML = "Sala <b>" + esc(V.roomId) + "</b> · Rodada <b>" + V.round + "</b> · " +
+    (V.mode === "500" ? "até <b>500 pts</b>" : "<b>rodada única</b>");
+  $("score-strip").innerHTML = V.players.map(p =>
+    '<span class="score-chip' + (p.pid === Net.myPid ? " me" : "") + (p.connected ? "" : " off") + '">' +
+    esc(p.pid === Net.myPid ? "Você" : p.name) + ' <b>' + p.score + '</b></span>'
+  ).join("");
+
+  const my = me();
+  $("hand-who").innerHTML = "Sua mão · " + (V.myHand ? V.myHand.length : 0) +
+    ' cartas · <span class="myscore">' + (my ? my.score : 0) + " pts</span>";
+
+  /* Mensagem: na minha vez, instrução direta; senão, a do anfitrião */
+  if (isMyTurn() && !Local.swapPicking){
+    if (V.drawnCardId) $("message-bar").innerHTML = "Jogue a carta que você comprou ou passe a vez.";
+    else if (myPlayable().length) $("message-bar").innerHTML = "Sua vez! Toque em uma carta levantada para jogar.";
+    else $("message-bar").innerHTML = "Sua vez! Sem carta jogável: toque no monte para <b>comprar</b>.";
+  } else if (Local.swapPicking){
+    $("message-bar").innerHTML = "Trocar de Mãos: escolha um jogador no painel acima das suas cartas.";
+  } else {
+    $("message-bar").innerHTML = renderRichText(V.message || "");
+  }
+  renderSwapPanel();
+  renderHand();
+  updateActionButtons();
+}
+
+function renderHand(){
+  const handEl = $("hand");
+  const hand = sortHand(V.myHand || []);
+  const playableIds = new Set(isMyTurn() && !Local.swapPicking ? myPlayable().map(c => c.id) : []);
+  const currentIds = new Set(hand.map(c => c.id));
+  handEl.innerHTML = hand.map(card => {
+    const playable = playableIds.has(card.id);
+    const dimmed = isMyTurn() && !playable;
+    const isNew = !Local.seenHandIds.has(card.id) && Local.seenHandIds.size > 0;
+    return '<button class="hand-card' + (playable ? " playable" : "") + (dimmed ? " dimmed" : "") +
+      (isNew ? " pop-in" : "") + '" data-card="' + card.id +
+      '" aria-label="Carta ' + esc(cardLabel(card)) + (playable ? ", pode jogar" : "") + '">' +
+      cardHTML(card) + '</button>';
+  }).join("");
+  Local.seenHandIds = currentIds;
+  handEl.querySelectorAll(".hand-card").forEach(el => {
+    el.addEventListener("click", () => onHandCardTap(Number(el.dataset.card), el));
+  });
+  layoutHand();
+}
+function layoutHand(){
+  const handEl = $("hand");
+  const cards = handEl.querySelectorAll(".hand-card");
+  if (!cards.length) return;
+  const avail = handEl.clientWidth;
+  const cardW = cards[0].offsetWidth;
+  const n = cards.length;
+  let step = cardW * 0.74;
+  if (n > 1) step = Math.min(step, (avail - cardW) / (n - 1));
+  step = Math.max(step, 26);
+  const total = cardW + step * (n - 1);
+  const startX = Math.max(0, (avail - total) / 2);
+  cards.forEach((el, i) => { el.style.left = (startX + i * step) + "px"; el.style.zIndex = i + 1; });
+}
+function updateActionButtons(){
+  const myTurn = isMyTurn();
+  const hasPlayable = myTurn && myPlayable().length > 0;
+  const showDraw = myTurn && !V.drawnCardId && !hasPlayable && !Local.swapPicking;
+  $("btn-draw").classList.toggle("hidden", !showDraw);
+  $("btn-pass").classList.toggle("hidden", !(myTurn && V.drawnCardId));
+  $("draw-pile").classList.toggle("can-draw", !!showDraw);
+  const uno = $("btn-uno");
+  const my = me();
+  uno.classList.toggle("urgent", !!(my && my.unoPending));
+  uno.classList.toggle("armed", !!(my && my.unoArmed && !my.unoPending));
+  uno.textContent = my && my.unoArmed && !my.unoPending ? "UNO ✓" : "UNO!";
+}
+function shakeEl(el){
+  if (!el) return;
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+}
+
+/* ================================================================
+   ANFITRIÃO: motor da partida (só roda no aparelho de quem criou)
+   ================================================================ */
+const H = {
+  players:[], deck:[], discard:[], currentColor:null,
+  turnIdx:0, round:1, starterIdx:0, phase:"lobby", /* lobby|playing|over */
+  busy:false, drawnCardId:null, drawnPid:null, message:"",
+  token:0, mode:"unica", roundEnd:null, challenge:null,
+  nextPid:1, chatHistory:[], lastChatAt:{}, chatSeq:0
+};
+const hTop = () => H.discard[H.discard.length - 1];
+const hNext = i => (i + 1) % H.players.length;
+const hByPid = pid => H.players.find(p => p.pid === pid);
+const hIdx = pid => H.players.findIndex(p => p.pid === pid);
+
+function viewFor(pid){
+  const base = {
+    screen: H.phase === "lobby" ? "lobby" : "game",
+    roomId: Net.roomId, mode: H.mode, phase: H.phase,
+    players: H.players.map(p => ({
+      pid:p.pid, name:p.name, score:p.score, handCount:p.hand.length,
+      connected:p.connected, isHost:p.isHost,
+      unoPending:p.unoPending, unoArmed:p.unoArmed
+    })),
+    round: H.round,
+    turnPid: H.players[H.turnIdx] ? H.players[H.turnIdx].pid : null,
+    busy: H.busy, message: H.message
+  };
+  if (H.phase !== "lobby"){
+    const meP = hByPid(pid);
+    base.myHand = meP ? meP.hand : [];
+    base.topCard = hTop() || null;
+    base.currentColor = H.currentColor;
+    base.deckCount = H.deck.length;
+    base.drawnCardId = H.drawnPid === pid ? H.drawnCardId : null;
+    base.roundEnd = H.roundEnd;
+    base.challenge = (H.challenge && H.challenge.targetPid === pid)
+      ? { fromPid:H.challenge.fromPid, prevColor:H.challenge.prevColor }
+      : null;
+  }
+  return base;
+}
+function sendTo(player, data){
+  if (player.isHost){ receiveFromHost(data); return; }
+  if (player.conn && player.connected){
+    try { player.conn.send(data); } catch(e){}
+  }
+}
+function broadcastState(){
+  H.players.forEach(p => sendTo(p, { type:"state", view: viewFor(p.pid) }));
+}
+function broadcastEvent(event, onlyPid){
+  H.players.forEach(p => {
+    if (onlyPid != null && p.pid !== onlyPid) return;
+    sendTo(p, { type:"event", event });
+  });
+}
+function broadcastChat(msg){
+  H.chatHistory.push(msg);
+  if (H.chatHistory.length > 80) H.chatHistory = H.chatHistory.slice(-80);
+  H.players.forEach(p => sendTo(p, { type:"chat", msg }));
+}
+function systemChat(text){
+  broadcastChat({ id:++H.chatSeq, system:true, text, ts:Date.now() });
+}
+function hostSetMessage(text){
+  H.message = text;
+  broadcastState();
+}
+
+function drawFromDeck(){
+  if (!H.deck.length){
+    if (H.discard.length <= 1) return null;
+    const top = H.discard.pop();
+    H.deck = shuffle(H.discard);
+    H.discard = [top];
+    broadcastEvent({ kind:"toast", text:"Monte acabou: o descarte foi embaralhado." });
+  }
+  return H.deck.pop();
+}
+async function giveCards(idx, count, token){
+  const drawn = [];
+  for (let i = 0; i < count; i++){
+    const card = drawFromDeck();
+    if (!card) break;
+    H.players[idx].hand.push(card);
+    drawn.push(card);
+  }
+  const p = H.players[idx];
+  if (p.hand.length !== 1){
+    p.unoPending = false;
+    if (p.hand.length > 2) p.unoArmed = false;
+  }
+  broadcastEvent({ kind:"sfx", name:"draw" });
+  broadcastState();
+  await sleep(420);
+  return drawn;
+}
+
+function afterHandShrinks(idx){
+  const p = H.players[idx];
+  if (p.hand.length !== 1) return;
+  if (p.unoArmed){
+    p.unoArmed = false;
+    broadcastEvent({ kind:"uno", who:p.name + " gritou!" });
+    systemChat(p.name + " gritou UNO!");
+  } else {
+    p.unoPending = true;
+    broadcastEvent({ kind:"toast", text:"Você ficou com 1 carta: aperte UNO! rápido!", vibrate:[40,40,40] }, p.pid);
+  }
+}
+async function checkUnoPenalty(actorIdx, token){
+  for (let i = 0; i < H.players.length; i++){
+    if (i === actorIdx) continue;
+    const p = H.players[i];
+    if (p.unoPending && p.hand.length === 1){
+      p.unoPending = false;
+      H.message = "**" + (p.name) + "** esqueceu de gritar **UNO!** e comprou 2 cartas.";
+      broadcastEvent({ kind:"toast", text:p.name + " esqueceu o UNO! +2 cartas", sfx:"error", vibrate:90 });
+      systemChat(p.name + " esqueceu de gritar UNO! e comprou 2 cartas.");
+      broadcastState();
+      await giveCards(i, 2, token);
+      await sleep(500);
+      if (token !== H.token) return;
+    }
+  }
+}
+
+function startMatchHost(){
+  H.players.forEach(p => { p.score = 0; });
+  H.round = 1;
+  H.starterIdx = 0;
+  startRoundHost();
+}
+async function startRoundHost(){
+  const token = ++H.token;
+  H.deck = shuffle(buildDeck());
+  H.discard = [];
+  H.drawnCardId = null; H.drawnPid = null;
+  H.phase = "playing"; H.busy = true; H.roundEnd = null; H.challenge = null;
+  H.players.forEach(p => { p.hand = []; p.unoPending = false; p.unoArmed = false; });
+  for (let i = 0; i < 7; i++)
+    for (let p = 0; p < H.players.length; p++) H.players[p].hand.push(H.deck.pop());
+  let first = H.deck.pop();
+  while (first.tipo !== "numero"){
+    H.deck.push(first);
+    shuffle(H.deck);
+    first = H.deck.pop();
+  }
+  H.discard.push(first);
+  H.currentColor = first.cor;
+  H.turnIdx = H.starterIdx % H.players.length;
+  H.message = "Rodada **" + H.round + "** · carta inicial: **" + (cardLabel(first)) + "**. " +
+    "**" + (H.players[H.turnIdx].name) + "** começa!";
+  broadcastState();
+  systemChat("Rodada " + H.round + " começou. " + H.players[H.turnIdx].name + " joga primeiro.");
+  broadcastEvent({ kind:"sfx", name:"draw" });
+  await sleep(1200);
+  if (token !== H.token) return;
+  H.busy = false;
+  beginTurnHost(token);
+}
+async function beginTurnHost(token){
+  if (token !== H.token || H.phase !== "playing") return;
+  H.drawnCardId = null; H.drawnPid = null; H.busy = false;
+  const p = H.players[H.turnIdx];
+  const connectedCount = H.players.filter(x => x.connected).length;
+  if (connectedCount < 2){
+    H.message = "Aguardando jogadores reconectarem… Quem caiu pode voltar com o mesmo nome, ID e senha.";
+    broadcastState();
+    await sleep(2500);
+    if (token !== H.token || H.phase !== "playing") return;
+    return beginTurnHost(token);
+  }
+  if (!p.connected){
+    H.message = "**" + (p.name) + "** está desconectado, a vez será pulada…";
+    broadcastState();
+    await sleep(2600);
+    if (token !== H.token || H.phase !== "playing") return;
+    if (!H.players[H.turnIdx].connected){
+      H.turnIdx = hNext(H.turnIdx);
+      return beginTurnHost(token);
+    }
+  }
+  H.message = "Vez de **" + (p.name) + "**.";
+  broadcastState();
+}
+function advanceHost(idx, token){
+  H.turnIdx = idx;
+  beginTurnHost(token);
+}
+
+async function executePlayHost(idx, card, opts){
+  const token = H.token;
+  H.busy = true;
+  broadcastState();
+  await checkUnoPenalty(idx, token);
+  if (token !== H.token) return;
+
+  const p = H.players[idx];
+  const prevColor = H.currentColor;
+  const hadColor = p.hand.some(c => c.id !== card.id && c.cor === prevColor);
+  p.hand = p.hand.filter(c => c.id !== card.id);
+  H.discard.push(card);
+  H.currentColor = card.cor || opts.chosenColor || prevColor;
+  H.drawnCardId = null; H.drawnPid = null;
+  const who = "**" + (p.name) + "** jogou";
+  H.message = who + " **" + (cardLabel(card)) + "**" +
+    (!card.cor && opts.chosenColor ? " e escolheu **" + colorById(H.currentColor).nome + "**" : "") + ".";
+  broadcastEvent({ kind:"sfx", name:(card.tipo === "numero" || card.tipo === "mais2") ? "play" : "special" });
+  broadcastState();
+  await sleep(700);
+  if (token !== H.token) return;
+
+  if (p.hand.length === 1) afterHandShrinks(idx);
+  else p.unoPending = false;
+  broadcastState();
+
+  const target = hNext(idx);
+  const targetP = H.players[target];
+  const wentOut = p.hand.length === 0;
+
+  if (card.tipo === "numero" || card.tipo === "curinga"){
+    if (wentOut) return endRoundHost(idx);
+    return advanceHost(target, token);
+  }
+  if (card.tipo === "mais2"){
+    H.message = who + " **+2 " + colorById(card.cor).nome.toLowerCase() + "**! **" +
+      (targetP.name) + "** compra 2 e perde a vez.";
+    broadcastState();
+    await sleep(650);
+    if (token !== H.token) return;
+    await giveCards(target, 2, token);
+    if (token !== H.token) return;
+    if (wentOut) return endRoundHost(idx);
+    return advanceHost(hNext(target), token);
+  }
+  if (card.tipo === "troca"){
+    if (wentOut){
+      H.message = who + " **Trocar de Mãos** como última carta e venceu a rodada!";
+      broadcastState();
+      await sleep(800);
+      if (token !== H.token) return;
+      return endRoundHost(idx);
+    }
+    const other = opts.swapTargetIdx;
+    const myHand = p.hand, theirHand = H.players[other].hand;
+    p.hand = theirHand; H.players[other].hand = myHand;
+    H.message = who + " **Trocar de Mãos** com **" + (H.players[other].name) +
+      "** e escolheu **" + colorById(H.currentColor).nome + "**.";
+    broadcastEvent({ kind:"sfx", name:"swap", vibrate:[40,40,40] });
+    systemChat(p.name + " trocou de mãos com " + H.players[other].name + ".");
+    broadcastState();
+    await sleep(950);
+    if (token !== H.token) return;
+    [idx, other].forEach(i => {
+      const pl = H.players[i];
+      if (pl.hand.length === 1) afterHandShrinks(i);
+      else { pl.unoPending = false; if (pl.hand.length > 2) pl.unoArmed = false; }
+    });
+    broadcastState();
+    await sleep(300);
+    if (token !== H.token) return;
+    return advanceHost(target, token);
+  }
+  if (card.tipo === "curinga4"){
+    H.message = who + " **Curinga +4**" +
+      (wentOut ? " como última carta!" : " e escolheu **" + colorById(H.currentColor).nome + "**.") +
+      " **" + (targetP.name) + "** pode aceitar ou desafiar…";
+    broadcastState();
+    await sleep(750);
+    if (token !== H.token) return;
+
+    let challenged = false;
+    if (targetP.connected){
+      challenged = await new Promise(resolve => {
+        const timer = setTimeout(() => {
+          if (H.challenge && H.challenge.resolve === resolve){
+            H.challenge = null;
+            resolve(false);
+          }
+        }, 45000);
+        H.challenge = {
+          targetPid: targetP.pid, fromPid: p.pid, prevColor,
+          resolve: v => { clearTimeout(timer); resolve(v); }
+        };
+        broadcastState();
+      });
+      H.challenge = null;
+      broadcastState();
+    }
+    if (token !== H.token) return;
+
+    if (!challenged){
+      await giveCards(target, 4, token);
+      H.message = "**" + (targetP.name) + "** comprou 4 cartas e perdeu a vez.";
+      broadcastState();
+      await sleep(550);
+      if (token !== H.token) return;
+      if (wentOut) return endRoundHost(idx);
+      return advanceHost(hNext(target), token);
+    }
+    systemChat(targetP.name + " desafiou o +4 de " + p.name + "!");
+    if (hadColor){
+      H.message = "Desafio certo! **" + (p.name) + "** tinha carta " +
+        colorById(prevColor).nome.toLowerCase() + " e compra 4.";
+      broadcastEvent({ kind:"toast", text:"Desafio vencido por " + targetP.name + "!", sfx:"error", vibrate:90 });
+      broadcastState();
+      await sleep(800);
+      if (token !== H.token) return;
+      await giveCards(idx, 4, token);
+      if (token !== H.token) return;
+      return advanceHost(target, token);
+    } else {
+      H.message = "Desafio errado! **" + (p.name) + "** não tinha a cor. **" +
+        (targetP.name) + "** compra 6 e perde a vez.";
+      broadcastEvent({ kind:"toast", text:"Desafio perdido por " + targetP.name + ": +6 cartas", sfx:"error", vibrate:90 });
+      broadcastState();
+      await sleep(800);
+      if (token !== H.token) return;
+      await giveCards(target, 6, token);
+      if (token !== H.token) return;
+      if (wentOut) return endRoundHost(idx);
+      return advanceHost(hNext(target), token);
+    }
+  }
+}
+
+async function drawForTurnHost(idx){
+  const token = H.token;
+  H.busy = true;
+  broadcastState();
+  await checkUnoPenalty(idx, token);
+  if (token !== H.token) return;
+  const p = H.players[idx];
+  const drawn = await giveCards(idx, 1, token);
+  if (token !== H.token) return;
+  if (!drawn.length){
+    H.message = "**" + (p.name) + "** não pôde comprar e passou a vez.";
+    broadcastState();
+    await sleep(700);
+    if (token !== H.token) return;
+    return advanceHost(hNext(idx), token);
+  }
+  const card = drawn[0];
+  const can = canPlay(card, p.hand, hTop(), H.currentColor);
+  if (can){
+    H.drawnCardId = card.id; H.drawnPid = p.pid; H.busy = false;
+    H.message = "**" + (p.name) + "** comprou uma carta e pode jogá-la ou passar.";
+    broadcastEvent({ kind:"toast", text:"Você comprou " + cardLabel(card) + ". Jogue essa carta ou passe a vez." }, p.pid);
+    broadcastState();
+  } else {
+    H.message = "**" + (p.name) + "** comprou uma carta que não combina. A vez passa.";
+    broadcastEvent({ kind:"toast", text:"Você comprou " + cardLabel(card) + ", que não combina." }, p.pid);
+    broadcastState();
+    await sleep(1150);
+    if (token !== H.token) return;
+    advanceHost(hNext(idx), token);
+  }
+}
+
+function endRoundHost(winnerIdx){
+  H.phase = "over"; H.busy = false;
+  H.players.forEach(p => { p.unoPending = false; });
+  let gained = 0;
+  const rows = H.players.map((p, i) => {
+    const handPoints = p.hand.reduce((sum, c) => sum + cardPoints(c), 0);
+    if (i !== winnerIdx) gained += handPoints;
+    return { pid:p.pid, name:p.name, cards:p.hand.length, handPoints, total:p.score };
+  });
+  H.players[winnerIdx].score += gained;
+  rows[winnerIdx].total = H.players[winnerIdx].score;
+  const matchOver = H.mode === "unica" || H.players[winnerIdx].score >= 500;
+  let matchWinnerIdx = winnerIdx;
+  if (matchOver){
+    matchWinnerIdx = H.players.reduce((a, p, i) => p.score > H.players[a].score ? i : a, 0);
+  }
+  H.roundEnd = {
+    id: Net.roomId + "-" + Date.now() + "-" + H.round,
+    winnerPid: H.players[winnerIdx].pid,
+    winnerName: H.players[winnerIdx].name,
+    gained, rows, matchOver,
+    matchWinnerPid: H.players[matchWinnerIdx].pid,
+    matchWinnerName: H.players[matchWinnerIdx].name,
+    mode: H.mode
+  };
+  H.message = "**" + (H.players[winnerIdx].name) + "** ficou sem cartas e venceu a rodada!";
+  systemChat(H.players[winnerIdx].name + " venceu a rodada e somou " + gained + " pontos.");
+  if (matchOver) systemChat(H.players[matchWinnerIdx].name + " venceu a partida!");
+  broadcastState();
+}
+
+/* Intenções recebidas dos jogadores (inclusive do anfitrião) */
+function hostHandleIntent(pid, intent){
+  const p = hByPid(pid);
+  if (!p || !intent || !intent.kind) return;
+  const idx = hIdx(pid);
+
+  if (intent.kind === "chat"){
+    const text = String(intent.text || "").trim().slice(0, CHAT_MAX_LEN);
+    if (!text) return;
+    const now = Date.now();
+    const last = H.lastChatAt[pid] || 0;
+    if (now - last < CHAT_COOLDOWN_MS){
+      /* Cooldown de 5s validado pelo anfitrião: mensagem ignorada */
+      sendTo(p, { type:"event", event:{ kind:"chatCooldown", remainingMs: CHAT_COOLDOWN_MS - (now - last) } });
+      return;
+    }
+    H.lastChatAt[pid] = now;
+    broadcastChat({ id:++H.chatSeq, pid, name:p.name, text, ts:now });
+    return;
+  }
+  if (intent.kind === "uno"){
+    if (H.phase !== "playing") return;
+    if (p.unoPending){
+      p.unoPending = false;
+      broadcastEvent({ kind:"uno", who:p.name + " gritou!" });
+      systemChat(p.name + " gritou UNO!");
+      broadcastState();
+    } else if (p.hand.length === 2){
+      p.unoArmed = true;
+      broadcastState();
+    }
+    return;
+  }
+  if (intent.kind === "challenge"){
+    if (H.challenge && H.challenge.targetPid === pid){
+      const resolve = H.challenge.resolve;
+      H.challenge = null;
+      resolve(!!intent.challenged);
+    }
+    return;
+  }
+  if (Net.role === "host" && p.isHost){
+    if (intent.kind === "start" && H.phase === "lobby" && H.players.length >= MIN_PLAYERS){
+      systemChat("A partida começou com " + H.players.length + " jogadores. Boa sorte!");
+      startMatchHost();
+      return;
+    }
+    if (intent.kind === "nextRound" && H.phase === "over" && H.roundEnd && !H.roundEnd.matchOver){
+      pruneDisconnected();
+      if (H.players.length < MIN_PLAYERS){ backToLobbyHost(); return; }
+      H.round++;
+      H.starterIdx = (H.starterIdx + 1) % H.players.length;
+      startRoundHost();
+      return;
+    }
+    if (intent.kind === "newMatch" && H.phase === "over"){
+      pruneDisconnected();
+      if (H.players.length < MIN_PLAYERS){ backToLobbyHost(); return; }
+      startMatchHost();
+      return;
+    }
+    if (intent.kind === "toLobby" && H.phase !== "lobby"){
+      backToLobbyHost();
+      return;
+    }
+  }
+  if (H.phase !== "playing" || H.busy || H.turnIdx !== idx) return;
+
+  if (intent.kind === "draw"){
+    if (H.drawnCardId) return;
+    const legal = p.hand.filter(c => canPlay(c, p.hand, hTop(), H.currentColor));
+    if (legal.length){
+      broadcastEvent({ kind:"toast", text:"Você tem carta jogável levantada: jogue uma delas!", sfx:"error" }, pid);
+      return;
+    }
+    drawForTurnHost(idx);
+    return;
+  }
+  if (intent.kind === "pass"){
+    if (!H.drawnCardId || H.drawnPid !== pid) return;
+    H.message = "**" + (p.name) + "** passou a vez.";
+    H.drawnCardId = null; H.drawnPid = null;
+    advanceHost(hNext(idx), H.token);
+    return;
+  }
+  if (intent.kind === "play"){
+    const card = p.hand.find(c => c.id === intent.cardId);
+    if (!card) return;
+    if (H.drawnCardId && card.id !== H.drawnCardId) return;
+    const isWild = card.tipo === "curinga" || card.tipo === "curinga4" || card.tipo === "troca";
+    /* +4 pode ser blefe: quem recebe decide se desafia */
+    if (!canPlay(card, p.hand, hTop(), H.currentColor) && card.tipo !== "curinga4"){
+      broadcastEvent({ kind:"toast", text:invalidReason(card, p.hand, hTop(), H.currentColor), sfx:"error" }, pid);
+      return;
+    }
+    let chosenColor = null;
+    if (isWild && p.hand.length > 1){
+      chosenColor = intent.chosenColor;
+      if (!COLORS.some(c => c.id === chosenColor)) return;
+    }
+    let swapTargetIdx = null;
+    if (card.tipo === "troca" && p.hand.length > 1){
+      swapTargetIdx = hIdx(intent.swapTargetPid);
+      if (swapTargetIdx < 0 || swapTargetIdx === idx) return;
+    }
+    executePlayHost(idx, card, { chosenColor, swapTargetIdx });
+  }
+}
+function pruneDisconnected(){
+  const before = H.players.length;
+  H.players = H.players.filter(p => p.connected || p.isHost);
+  if (H.players.length !== before){
+    H.starterIdx = Math.min(H.starterIdx, H.players.length - 1);
+  }
+}
+function backToLobbyHost(){
+  H.token++;
+  H.phase = "lobby"; H.busy = false; H.roundEnd = null; H.challenge = null;
+  H.drawnCardId = null; H.drawnPid = null;
+  pruneDisconnected();
+  H.players.forEach(p => { p.hand = []; p.score = 0; p.unoPending = false; p.unoArmed = false; });
+  systemChat("Todos voltaram para a sala de espera.");
+  broadcastState();
+}
+
+/* ================================================================
+   REDE: PeerJS/WebRTC com relay, sem servidor próprio
+   ================================================================ */
+function generateRoomId(){
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let id = "";
+  const buf = new Uint32Array(6);
+  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach((_, i) => buf[i] = Math.random() * 1e9);
+  for (let i = 0; i < 6; i++) id += chars[buf[i] % chars.length];
+  return id;
+}
+const peerIdForRoom = roomId => "jogo93-sala-" + roomId.toLowerCase();
+
+function ensurePeerLib(cb){
+  if (typeof Peer !== "undefined"){ cb(true); return; }
+  const s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js";
+  s.onload = () => cb(typeof Peer !== "undefined");
+  s.onerror = () => cb(false);
+  document.head.appendChild(s);
+}
+function peerErrorText(err){
+  const type = err && err.type;
+  if (type === "peer-unavailable")
+    return "Sala não encontrada. Confira o ID e veja se o anfitrião ainda está com a sala aberta.";
+  if (type === "network" || type === "server-error" || type === "socket-error" || type === "socket-closed")
+    return "Falha de conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.";
+  if (type === "browser-incompatible")
+    return "Este navegador não suporta a conexão do jogo. Tente atualizar o navegador.";
+  if (type === "unavailable-id")
+    return "Esse ID de sala já está em uso. Tentando outro…";
+  return "Não foi possível conectar agora. Verifique sua internet e tente de novo.";
+}
+function setConnectingUI(busy, label){
+  Net.connecting = busy;
+  const createBtn = $("btn-create"), joinBtn = $("btn-join");
+  createBtn.disabled = busy;
+  joinBtn.disabled = busy;
+  createBtn.textContent = busy && label === "create" ? "Criando sala…" : "Criar sala";
+  joinBtn.textContent = busy && label === "join" ? "Entrando na sala…" : "Entrar na sala";
+}
+function resetNetState(){
+  clearTimeout(Net.joinTimer);
+  Net.role = null; Net.peer = null; Net.conn = null;
+  Net.roomId = null; Net.password = null; Net.myPid = null;
+  Net.welcomed = false; Net.intentionalLeave = false;
+  V = null;
+  chatMessages = []; chatUnread = 0; updateChatBadges();
+  Local.swapPicking = false; Local.pendingSwapCard = null;
+  Local.lastTopId = null; Local.seenHandIds = new Set();
+}
+function failToHome(messageText){
+  const peer = Net.peer;
+  resetNetState();
+  if (peer){ try { peer.destroy(); } catch(e){} }
+  setConnectingUI(false);
+  closeChat();
+  hideAllOverlays();
+  showScreen("home");
+  refreshHome();
+  if (messageText) toast(messageText);
+}
+
+/* ---------- Criar sala (anfitrião) ---------- */
+function createRoom(name, password, mode){
+  ensurePeerLib(ok => {
+    if (!ok){ toast("Não foi possível carregar a conexão online. Verifique sua internet e tente de novo."); return; }
+    resetNetState();
+    Net.role = "host";
+    Net.myName = name;
+    Net.password = password;
+    Net.roomId = generateRoomId();
+    Net.createAttempts = 0;
+    H.players = [{
+      pid:1, name, hand:[], score:0, connected:true, isHost:true, conn:null,
+      unoPending:false, unoArmed:false
+    }];
+    H.nextPid = 2;
+    H.phase = "lobby"; H.mode = mode; H.round = 1; H.busy = false;
+    H.roundEnd = null; H.challenge = null; H.chatHistory = []; H.lastChatAt = {};
+    H.token++;
+    Net.myPid = 1;
+    setConnectingUI(true, "create");
+    openHostPeer();
+  });
+}
+function openHostPeer(){
+  const peer = new Peer(peerIdForRoom(Net.roomId), { config: ICE_CONFIG, debug: 0 });
+  Net.peer = peer;
+  peer.on("open", () => {
+    if (Net.peer !== peer) return;
+    setConnectingUI(false);
+    applyView(viewFor(Net.myPid));
+    systemChat(Net.myName + " criou a sala " + Net.roomId + ". Envie o convite para os amigos!");
+    sfx.join(); vibrate(40);
+  });
+  peer.on("connection", conn => setupGuestConn(conn));
+  peer.on("disconnected", () => {
+    if (Net.peer === peer && !Net.intentionalLeave){
+      try { peer.reconnect(); } catch(e){}
+    }
+  });
+  peer.on("error", err => {
+    if (Net.peer !== peer) return;
+    if (err.type === "unavailable-id" && Net.createAttempts < 5){
+      Net.createAttempts++;
+      Net.roomId = generateRoomId();
+      try { peer.destroy(); } catch(e){}
+      openHostPeer();
+      return;
+    }
+    if (!V) failToHome(peerErrorText(err) + " Toque em Criar sala para tentar de novo.");
+    else toast(peerErrorText(err));
+  });
+}
+function setupGuestConn(conn){
+  conn.on("data", data => {
+    if (!data || !data.type) return;
+    if (data.type === "join"){ hostHandleJoin(conn, data); return; }
+    if (data.type === "intent" && conn._pid) hostHandleIntent(conn._pid, data.intent);
+    if (data.type === "leave" && conn._pid) hostGuestLeft(conn._pid, true);
+  });
+  conn.on("close", () => { if (conn._pid) hostGuestLeft(conn._pid, false); });
+  conn.on("error", () => { if (conn._pid) hostGuestLeft(conn._pid, false); });
+}
+function rejectJoin(conn, reason){
+  try { conn.send({ type:"rejected", reason }); } catch(e){}
+  setTimeout(() => { try { conn.close(); } catch(e){} }, 350);
+}
+function hostHandleJoin(conn, data){
+  const name = String(data.name || "").trim().slice(0, 14);
+  if (!name){ rejectJoin(conn, "Digite seu nome de jogador para entrar."); return; }
+  if (String(data.password || "") !== Net.password){
+    rejectJoin(conn, "Senha incorreta. Confira a senha com o anfitrião e tente de novo.");
+    return;
+  }
+  /* Reconexão: mesmo nome de um jogador desconectado retoma o lugar */
+  const returning = H.players.find(p =>
+    !p.isHost && !p.connected && p.name.toLowerCase() === name.toLowerCase());
+  if (returning){
+    returning.connected = true;
+    returning.conn = conn;
+    conn._pid = returning.pid;
+    sendTo(returning, { type:"welcome", pid:returning.pid, roomId:Net.roomId });
+    sendTo(returning, { type:"chatHistory", messages:H.chatHistory });
+    systemChat(returning.name + " voltou para a sala.");
+    broadcastEvent({ kind:"sfx", name:"join" });
+    broadcastState();
+    return;
+  }
+  if (H.phase !== "lobby"){
+    rejectJoin(conn, "A partida já começou nesta sala. Peça para o anfitrião voltar à sala de espera ou criar outra sala.");
+    return;
+  }
+  if (H.players.length >= MAX_PLAYERS){
+    rejectJoin(conn, "Esta sala já está cheia (6 jogadores).");
+    return;
+  }
+  let finalName = name;
+  let suffix = 2;
+  while (H.players.some(p => p.name.toLowerCase() === finalName.toLowerCase())){
+    finalName = name.slice(0, 11) + " " + suffix++;
+  }
+  const player = {
+    pid:H.nextPid++, name:finalName, hand:[], score:0, connected:true,
+    isHost:false, conn, unoPending:false, unoArmed:false
+  };
+  conn._pid = player.pid;
+  H.players.push(player);
+  sendTo(player, { type:"welcome", pid:player.pid, roomId:Net.roomId });
+  sendTo(player, { type:"chatHistory", messages:H.chatHistory });
+  systemChat(finalName + " entrou na sala (" + H.players.length + "/" + MAX_PLAYERS + ").");
+  broadcastEvent({ kind:"sfx", name:"join" });
+  broadcastState();
+}
+function hostGuestLeft(pid, intentional){
+  const p = hByPid(pid);
+  if (!p || p.isHost) return;
+  if (H.phase === "lobby"){
+    H.players = H.players.filter(x => x.pid !== pid);
+    systemChat(p.name + " saiu da sala.");
+    broadcastState();
+    return;
+  }
+  if (!p.connected) return;
+  p.connected = false;
+  p.conn = null;
+  systemChat(p.name + (intentional ? " saiu da partida." : " desconectou. Pode voltar com o mesmo nome, ID e senha."));
+  broadcastEvent({ kind:"toast", text:p.name + (intentional ? " saiu da partida." : " desconectou.") });
+  if (H.challenge && H.challenge.targetPid === pid){
+    const resolve = H.challenge.resolve;
+    H.challenge = null;
+    resolve(false);
+  }
+  broadcastState();
+  if (H.phase === "playing" && !H.busy && H.players[H.turnIdx] && H.players[H.turnIdx].pid === pid){
+    beginTurnHost(H.token);
+  }
+}
+
+/* ---------- Entrar numa sala (convidado) ---------- */
+function joinRoom(name, roomId, password){
+  ensurePeerLib(ok => {
+    if (!ok){ toast("Não foi possível carregar a conexão online. Verifique sua internet e tente de novo."); return; }
+    resetNetState();
+    Net.role = "guest";
+    Net.myName = name;
+    Net.roomId = roomId;
+    Net.password = password;
+    setConnectingUI(true, "join");
+    $("join-hint").textContent = "Conectando com a sala " + roomId + "… pode levar alguns segundos em redes móveis.";
+
+    const peer = new Peer({ config: ICE_CONFIG, debug: 0 });
+    Net.peer = peer;
+    let settled = false;
+    const fail = msg => {
+      if (settled || Net.welcomed) return;
+      settled = true;
+      $("join-hint").textContent = "";
+      failToHome(msg);
+    };
+    Net.joinTimer = setTimeout(() => {
+      fail("Não foi possível entrar na sala " + roomId + ". Confira o ID, veja se o anfitrião está com a sala aberta " +
+        "e tente de novo, pois em algumas redes móveis a primeira tentativa pode falhar.");
+    }, 20000);
+
+    peer.on("open", () => {
+      if (Net.peer !== peer) return;
+      const conn = peer.connect(peerIdForRoom(roomId), { reliable:true });
+      Net.conn = conn;
+      conn.on("open", () => {
+        try { conn.send({ type:"join", name, password }); } catch(e){}
+      });
+      conn.on("data", data => receiveFromHost(data));
+      conn.on("close", () => {
+        if (Net.intentionalLeave || Net.peer !== peer) return;
+        if (!Net.welcomed){
+          fail("A conexão com a sala caiu antes de entrar. Confira o ID e a senha e tente de novo.");
+        } else {
+          failToHome("A conexão com a sala caiu. Você pode voltar entrando de novo com o mesmo nome, ID e senha.");
+        }
+      });
+      conn.on("error", () => {
+        if (Net.peer !== peer) return;
+        if (!Net.welcomed) fail("Não foi possível conectar com a sala. Verifique sua internet e tente de novo.");
+      });
+    });
+    peer.on("disconnected", () => {
+      if (Net.peer === peer && !Net.intentionalLeave && Net.welcomed){
+        try { peer.reconnect(); } catch(e){}
+      }
+    });
+    peer.on("error", err => {
+      if (Net.peer !== peer) return;
+      if (!Net.welcomed) fail(peerErrorText(err));
+      else toast(peerErrorText(err));
+    });
+  });
+}
+
+/* ---------- Recebimento (convidado e anfitrião local) ---------- */
+function receiveFromHost(data){
+  if (!data || !data.type) return;
+  if (data.type === "welcome"){
+    Net.myPid = data.pid;
+    Net.roomId = data.roomId;
+    Net.welcomed = true;
+    clearTimeout(Net.joinTimer);
+    setConnectingUI(false);
+    $("join-hint").textContent = "";
+    sfx.join(); vibrate(40);
+    return;
+  }
+  if (data.type === "rejected"){
+    clearTimeout(Net.joinTimer);
+    $("join-hint").textContent = "";
+    failToHome(data.reason || "Não foi possível entrar na sala.");
+    return;
+  }
+  if (data.type === "roomClosed"){
+    if (!Net.intentionalLeave)
+      failToHome("O anfitrião encerrou a sala. Crie uma nova sala ou peça um novo convite.");
+    return;
+  }
+  if (data.type === "state"){ applyView(data.view); return; }
+  if (data.type === "chat"){ addChatMessage(data.msg); return; }
+  if (data.type === "chatHistory"){
+    chatMessages = (data.messages || []).slice(-120);
+    chatUnread = 0; updateChatBadges();
+    if (chatOpen) renderChat();
+    return;
+  }
+  if (data.type === "event"){
+    const ev = data.event || {};
+    if (ev.kind === "toast"){
+      toast(ev.text);
+      if (ev.sfx && sfx[ev.sfx]) sfx[ev.sfx]();
+      if (ev.vibrate) vibrate(ev.vibrate);
+    } else if (ev.kind === "uno"){
+      shoutUno(ev.who);
+    } else if (ev.kind === "sfx"){
+      if (sfx[ev.name]) sfx[ev.name]();
+      if (ev.vibrate) vibrate(ev.vibrate);
+    } else if (ev.kind === "chatCooldown"){
+      startChatCooldown(ev.remainingMs || CHAT_COOLDOWN_MS);
+      toast("Aguarde " + Math.ceil((ev.remainingMs || CHAT_COOLDOWN_MS) / 1000) +
+        "s para enviar outra mensagem no chat.");
+    }
+  }
+}
+function sendIntent(intent){
+  if (Net.role === "host"){ hostHandleIntent(Net.myPid, intent); return; }
+  if (Net.conn){
+    try { Net.conn.send({ type:"intent", intent }); } catch(e){}
+  }
+}
+function leaveRoom(){
+  Net.intentionalLeave = true;
+  if (Net.role === "host"){
+    H.players.forEach(p => { if (!p.isHost) sendTo(p, { type:"roomClosed" }); });
+  } else if (Net.conn){
+    try { Net.conn.send({ type:"leave" }); } catch(e){}
+  }
+  const peer = Net.peer;
+  setTimeout(() => { if (peer){ try { peer.destroy(); } catch(e){} } }, 250);
+  resetNetState();
+  setConnectingUI(false);
+  closeChat();
+  hideAllOverlays();
+  showScreen("home");
+  refreshHome();
+  toast("Você saiu da sala.");
+}
+
+/* ---------- Convite / link da sala ---------- */
+/* Link completo e clicável da sala, montado a partir do endereço atual
+   da página: remove qualquer query/hash existentes e acrescenta ?sala=ID.
+   Quem abrir cai direto na entrada da sala, só digitando nome e senha. */
+function roomInviteLink(roomId){
+  try {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("sala", roomId);
+    return url.toString();
+  } catch(e){
+    return "?sala=" + encodeURIComponent(roomId);
+  }
+}
+function inviteText(){
+  const senha = Net.role === "host" ? Net.password : "(a senha que o anfitrião criou)";
+  return "Vem jogar UNO comigo! Abra o link da sala e digite seu nome e a senha:\n" +
+    roomInviteLink(Net.roomId) + "\n" +
+    "Senha: " + senha + "\n" +
+    "(Alternativa manual: abra o jogo, toque em Entrar numa sala e digite o ID " + Net.roomId +
+    " e a senha.) Somos de 2 a 6 jogadores!";
+}
+async function copyInvite(){
+  const text = inviteText();
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Link da sala copiado, com a senha! Envie para os amigos.");
+    sfx.play(); vibrate(30);
+  } catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("Link da sala copiado, com a senha! Envie para os amigos."); }
+    catch(err){ toast("Copie manualmente o link da sala mostrado acima" + (Net.role === "host" ? " (senha: " + Net.password + ")" : "") + "."); }
+    ta.remove();
+  }
+}
+
+/* ---------- Interações do jogador ---------- */
+function pickColor(subtitle){
+  return new Promise(resolve => {
+    Local.colorResolve = resolve;
+    $("color-sub").textContent = subtitle || "";
+    $("overlay-color").classList.remove("hidden");
+  });
+}
+async function onHandCardTap(cardId, el){
+  if (!V || V.phase !== "playing") return;
+  if (Local.swapPicking){ toast("Escolha um jogador no painel acima das suas cartas, ou cancele."); return; }
+  if (!isMyTurn()){ toast("Aguarde a sua vez."); return; }
+  const hand = V.myHand || [];
+  const card = hand.find(c => c.id === cardId);
+  if (!card) return;
+  if (V.drawnCardId && card.id !== V.drawnCardId){
+    toast("Agora só a carta comprada pode ser jogada, ou passe a vez.");
+    shakeEl(el); sfx.error();
+    return;
+  }
+  const legal = canPlay(card, hand, V.topCard, V.currentColor);
+  if (!legal && card.tipo === "curinga4"){
+    /* Blefe no +4: primeiro toque avisa, segundo confirma */
+    if (Local.bluffCardId === card.id && Date.now() < Local.bluffUntil){
+      Local.bluffCardId = null;
+    } else {
+      Local.bluffCardId = card.id;
+      Local.bluffUntil = Date.now() + 4000;
+      toast("Você tem carta " + colorById(V.currentColor).nome.toLowerCase() +
+        ": jogar o +4 é blefe. Se desafiarem, você compra 4. Toque de novo para blefar.");
+      shakeEl(el); sfx.error(); vibrate(60);
+      return;
+    }
+  } else if (!legal){
+    toast(invalidReason(card, hand, V.topCard, V.currentColor));
+    shakeEl(el); sfx.error(); vibrate(70);
+    return;
+  }
+  const isWild = card.tipo === "curinga" || card.tipo === "curinga4" || card.tipo === "troca";
+  if (isWild && hand.length > 1){
+    if (card.tipo === "troca"){
+      Local.swapPicking = true;
+      Local.pendingSwapCard = card;
+      renderGame();
+      /* Garante que o painel (acima das cartas) fique visível no celular */
+      requestAnimationFrame(() => {
+        $("swap-panel").scrollIntoView({ behavior:"smooth", block:"nearest" });
+      });
+      return;
+    }
+    const chosen = await pickColor("Você jogou " + cardLabel(card) + ". Qual cor vem agora?");
+    if (!chosen) return;
+    sendIntent({ kind:"play", cardId:card.id, chosenColor:chosen });
+    return;
+  }
+  sendIntent({ kind:"play", cardId:card.id });
+}
+async function onAvatarTap(pid){
+  const p = V ? V.players.find(x => x.pid === pid) : null;
+  if (!Local.swapPicking){
+    if (p) toast(p.name + " tem " + p.handCount + " carta" + (p.handCount === 1 ? "" : "s") +
+      " e " + p.score + " pontos" + (p.connected ? "." : " (desconectado)."));
+    return;
+  }
+  const card = Local.pendingSwapCard;
+  Local.swapPicking = false; Local.pendingSwapCard = null;
+  renderSwapPanel();
+  const chosen = await pickColor("Você vai trocar de mãos com " + (p ? p.name : "") + ". Qual cor vem agora?");
+  if (!chosen){ renderGame(); return; }
+  sendIntent({ kind:"play", cardId:card.id, chosenColor:chosen, swapTargetPid:pid });
+}
+function onDrawTap(){
+  if (!V || V.phase !== "playing") return;
+  if (Local.swapPicking){ toast("Escolha um jogador para trocar de mãos, ou cancele."); return; }
+  if (!isMyTurn()){ toast("Aguarde a sua vez."); return; }
+  if (V.drawnCardId){ toast("Jogue a carta comprada ou passe a vez."); return; }
+  if (myPlayable().length){
+    toast("Você tem carta jogável levantada: jogue uma delas!");
+    sfx.error();
+    return;
+  }
+  sendIntent({ kind:"draw" });
+}
+function onUnoTap(){
+  const my = me();
+  if (!my || !V || V.phase !== "playing"){ toast("O grito de UNO! é durante a partida."); return; }
+  if (my.unoPending){
+    sendIntent({ kind:"uno" });
+    return;
+  }
+  if ((V.myHand || []).length === 2){
+    sendIntent({ kind:"uno" });
+    sfx.uno(); vibrate(50);
+    toast("UNO! pronto. Agora jogue sua carta!");
+    return;
+  }
+  if ((V.myHand || []).length === 1){ toast("Você já gritou UNO!"); return; }
+  toast("Aperte UNO! quando tiver 2 cartas, ou rapidinho ao ficar com 1.");
+  shakeEl($("btn-uno"));
+}
+
+/* ---------- Desafio e fim de rodada (telas) ---------- */
+function syncChallengeOverlay(){
+  const ch = V && V.challenge;
+  if (!ch){ $("overlay-challenge").classList.add("hidden"); return; }
+  const from = V.players.find(p => p.pid === ch.fromPid);
+  const cor = colorById(ch.prevColor);
+  $("challenge-title").textContent = (from ? from.name : "Alguém") + " jogou um Curinga +4 em você!";
+  $("challenge-sub").innerHTML = "A cor anterior era <b>" + cor.nome + " " + cor.sym +
+    "</b>. Se " + esc(from ? from.name : "quem jogou") + " tinha uma carta dessa cor, o +4 foi blefe.";
+  if ($("overlay-challenge").classList.contains("hidden")) vibrate([60, 50, 60]);
+  $("overlay-challenge").classList.remove("hidden");
+}
+function syncRoundEndOverlay(){
+  const re = V && V.roundEnd;
+  if (!re || V.phase !== "over"){
+    $("overlay-roundend").classList.add("hidden");
+    return;
+  }
+  if (Local.countedRoundEndId !== re.id && store.get("countedRoundEnd", "") !== re.id){
+    Local.countedRoundEndId = re.id;
+    store.set("countedRoundEnd", re.id);
+    if (re.winnerPid === Net.myPid) history93.roundsWon++;
+    if (re.matchOver){
+      history93.matchesPlayed++;
+      if (re.matchWinnerPid === Net.myPid) history93.matchesWon++;
+    }
+    saveHistory();
+    lastScoreboard = {
+      mode: re.mode,
+      players: re.rows.map(r => ({ nome:r.name, score:r.total })),
+      winner: re.matchOver ? re.matchWinnerName : re.winnerName,
+      when: new Date().toISOString()
+    };
+    store.set("scoreboard", lastScoreboard);
+    if (re.winnerPid === Net.myPid || (re.matchOver && re.matchWinnerPid === Net.myPid)){
+      sfx.win(); vibrate([70, 60, 70, 60, 140]);
+    } else { sfx.lose(); vibrate(160); }
+  }
+  const youWonRound = re.winnerPid === Net.myPid;
+  $("roundend-emoji").textContent = re.matchOver
+    ? (re.matchWinnerPid === Net.myPid ? "🏆" : "🃏")
+    : (youWonRound ? "🎉" : "🃏");
+  $("roundend-title").textContent = re.matchOver
+    ? (re.matchWinnerPid === Net.myPid ? "Você venceu a partida!" : re.matchWinnerName + " venceu a partida")
+    : (youWonRound ? "Você venceu a rodada!" : re.winnerName + " venceu a rodada");
+  $("roundend-sub").textContent =
+    re.winnerName + " somou " + re.gained + " pontos das cartas que sobraram." +
+    (re.matchOver && re.mode === "500" ? " Placar final abaixo." :
+     !re.matchOver ? " Primeiro a 500 pontos vence a partida." : "");
+  $("roundend-body").innerHTML =
+    '<table class="score-table"><tr><th>Jogador</th><th>Cartas</th><th>Pontos</th></tr>' +
+    re.rows.map(r =>
+      '<tr class="' + (r.pid === re.winnerPid ? "winner-row" : "") + '"><td>' + esc(r.name) +
+      (r.pid === Net.myPid ? " (você)" : "") +
+      (r.pid === re.winnerPid ? ' <span class="gain">+' + re.gained + '</span>' : "") +
+      '</td><td>' + r.cards + '</td><td>' + r.total + '</td></tr>').join("") +
+    '</table>';
+  const isHost = Net.role === "host";
+  $("btn-next-round").classList.toggle("hidden", !(isHost && !re.matchOver));
+  $("btn-new-match").classList.toggle("hidden", !(isHost && re.matchOver));
+  $("roundend-wait").classList.toggle("hidden", isHost);
+  $("overlay-roundend").classList.remove("hidden");
+}
+
+/* ---------- Início, configurações e botões ---------- */
+function refreshHome(){
+  document.querySelectorAll("#seg-mode button").forEach(b =>
+    b.classList.toggle("on", b.dataset.val === settings.mode));
+  $("mode-hint").textContent = MODE_HINTS[settings.mode];
+  $("hist-rounds").textContent = history93.roundsWon;
+  $("hist-matches").textContent = history93.matchesWon;
+  $("hist-played").textContent = history93.matchesPlayed;
+  const check = DECK_OK
+    ? "✓ Baralho verificado: 93 cartas, nenhuma Inverter ou Pular."
+    : "⚠ Erro na verificação do baralho.";
+  $("deck-check-home").textContent = check;
+  $("deck-check-rules").textContent = check;
+  if (!$("input-name").value && settings.name) $("input-name").value = settings.name;
+  syncToggles();
+}
+function syncToggles(){
+  [["toggle-sound", settings.sound], ["toggle-sound-menu", settings.sound],
+   ["toggle-vibration", settings.vibration], ["toggle-vibration-menu", settings.vibration]
+  ].forEach(([id, on]) => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", String(on));
+  });
+  $("sound-icon").style.opacity = (settings.sound || settings.vibration) ? "1" : ".35";
+}
+function showScoreboard(){
+  if (!lastScoreboard){
+    $("score-sub").textContent = "Nenhuma partida terminada ainda neste aparelho.";
+    $("score-body").innerHTML = '<p style="text-align:center;font-weight:700;color:var(--ink-dim)">' +
+      'Jogue uma partida online e o placar final fica salvo aqui.<br><br>' +
+      'Rodadas vencidas: <b>' + history93.roundsWon + '</b> · Partidas vencidas: <b>' +
+      history93.matchesWon + '</b> de <b>' + history93.matchesPlayed + '</b></p>';
+  } else {
+    $("score-sub").textContent = "Última partida (" +
+      (lastScoreboard.mode === "500" ? "até 500 pontos" : "rodada única") + ") · vencedor: " + lastScoreboard.winner;
+    $("score-body").innerHTML =
+      '<table class="score-table"><tr><th>Jogador</th><th>Pontos</th></tr>' +
+      lastScoreboard.players.slice().sort((a,b) => b.score - a.score).map(p =>
+        '<tr class="' + (p.nome === lastScoreboard.winner ? "winner-row" : "") + '"><td>' +
+        esc(p.nome) + '</td><td>' + p.score + '</td></tr>').join("") + '</table>' +
+      '<p style="text-align:center;font-weight:700;color:var(--ink-dim);font-size:13.5px">' +
+      'Histórico: ' + history93.roundsWon + ' rodadas e ' + history93.matchesWon +
+      ' partidas vencidas de ' + history93.matchesPlayed + ' jogadas.</p>';
+  }
+  $("overlay-score").classList.remove("hidden");
+}
+function readName(){
+  const name = $("input-name").value.trim().slice(0, 14);
+  if (!name){
+    toast("Digite seu nome de jogador primeiro.");
+    $("input-name").focus();
+    shakeEl($("input-name"));
+    return null;
+  }
+  settings.name = name;
+  saveSettings();
+  return name;
+}
+function scoreTableHTML(){
+  return '<table class="score-table"><tr><th>Jogador</th><th>Cartas</th><th>Pontos</th></tr>' +
+    V.players.map(p => '<tr><td>' + esc(p.name) + (p.pid === Net.myPid ? " (você)" : "") +
+      (p.connected ? "" : " · desconectado") + '</td><td>' + p.handCount +
+      '</td><td>' + p.score + '</td></tr>').join("") + '</table>';
+}
+
+function init(){
+  $("overlay-rules").style.zIndex = 75;
+  $("overlay-color").style.zIndex = 70;
+  $("overlay-challenge").style.zIndex = 70;
+  $("overlay-roundend").style.zIndex = 62;
+
+  /* Link da sala: ?sala=ABC123 (ou #sala=ABC123) cai direto na entrada */
+  try {
+    const params = new URLSearchParams(window.location.search);
+    let sala = params.get("sala") || params.get("room");
+    if (!sala && window.location.hash){
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      sala = hashParams.get("sala") || hashParams.get("room");
+    }
+    if (sala){
+      sala = sala.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+      if (sala){
+        $("input-join-id").value = sala;
+        $("panel-join").classList.add("highlight");
+        const banner = $("invite-banner");
+        banner.textContent = "Você foi convidado para a sala " + sala +
+          "! Digite seu nome e a senha para entrar direto.";
+        banner.classList.remove("hidden");
+      }
+    }
+  } catch(e){}
+
+  /* Grade de cores do Curinga */
+  $("color-grid").innerHTML = COLORS.map(c =>
+    '<button class="color-pick ' + c.css + '" data-color="' + c.id + '">' +
+    '<span class="csym">' + c.sym + '</span>' + c.nome + '</button>').join("");
+  $("color-grid").querySelectorAll("[data-color]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $("overlay-color").classList.add("hidden");
+      sfx.play(); vibrate(30);
+      if (Local.colorResolve){ const r = Local.colorResolve; Local.colorResolve = null; r(btn.dataset.color); }
+    });
+  });
+  $("btn-color-cancel").addEventListener("click", () => {
+    $("overlay-color").classList.add("hidden");
+    if (Local.colorResolve){ const r = Local.colorResolve; Local.colorResolve = null; r(null); }
+  });
+  $("btn-challenge-accept").addEventListener("click", () => {
+    $("overlay-challenge").classList.add("hidden");
+    sendIntent({ kind:"challenge", challenged:false });
+  });
+  $("btn-challenge-do").addEventListener("click", () => {
+    $("overlay-challenge").classList.add("hidden");
+    sfx.special();
+    sendIntent({ kind:"challenge", challenged:true });
+  });
+
+  /* Criar / entrar */
+  document.querySelectorAll("#seg-mode button").forEach(b =>
+    b.addEventListener("click", () => { settings.mode = b.dataset.val; saveSettings(); refreshHome(); sfx.draw(); }));
+  $("btn-create").addEventListener("click", () => {
+    if (Net.connecting) return;
+    const name = readName();
+    if (!name) return;
+    const password = $("input-create-pass").value.trim();
+    if (password.length < 3){
+      toast("Crie uma senha com pelo menos 3 caracteres para a sala.");
+      $("input-create-pass").focus();
+      shakeEl($("input-create-pass"));
+      return;
+    }
+    sfx.special(); vibrate(40);
+    createRoom(name, password, settings.mode);
+  });
+  $("btn-join").addEventListener("click", () => {
+    if (Net.connecting) return;
+    const name = readName();
+    if (!name) return;
+    const roomId = $("input-join-id").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (roomId.length < 4){
+      toast("Digite o ID da sala que o anfitrião enviou.");
+      $("input-join-id").focus();
+      shakeEl($("input-join-id"));
+      return;
+    }
+    const password = $("input-join-pass").value.trim();
+    if (!password){
+      toast("Digite a senha da sala.");
+      $("input-join-pass").focus();
+      shakeEl($("input-join-pass"));
+      return;
+    }
+    sfx.special(); vibrate(40);
+    joinRoom(name, roomId, password);
+  });
+  $("input-join-id").addEventListener("input", e => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  });
+
+  /* Lobby */
+  $("btn-copy-invite").addEventListener("click", copyInvite);
+  $("btn-start-game").addEventListener("click", () => {
+    sfx.special(); vibrate(40);
+    sendIntent({ kind:"start" });
+  });
+  $("btn-leave-lobby").addEventListener("click", leaveRoom);
+  $("btn-rules-lobby").addEventListener("click", () => $("overlay-rules").classList.remove("hidden"));
+
+  /* Chat */
+  document.querySelectorAll("[data-open-chat]").forEach(b =>
+    b.addEventListener("click", openChat));
+  $("btn-chat-close").addEventListener("click", closeChat);
+  $("chat-drawer").addEventListener("click", e => {
+    if (e.target === $("chat-drawer")) closeChat();
+  });
+  $("chat-form").addEventListener("submit", e => {
+    e.preventDefault();
+    sendChatFromInput();
+  });
+
+  /* Início */
+  $("btn-rules-home").addEventListener("click", () => $("overlay-rules").classList.remove("hidden"));
+  $("btn-score-home").addEventListener("click", showScoreboard);
+  document.querySelectorAll("[data-close]").forEach(b =>
+    b.addEventListener("click", () => $(b.dataset.close).classList.add("hidden")));
+
+  /* Som e vibração */
+  const flip = key => () => { settings[key] = !settings[key]; saveSettings(); syncToggles(); if (settings.sound) sfx.play(); };
+  $("toggle-sound").addEventListener("click", flip("sound"));
+  $("toggle-sound-menu").addEventListener("click", flip("sound"));
+  $("toggle-vibration").addEventListener("click", flip("vibration"));
+  $("toggle-vibration-menu").addEventListener("click", flip("vibration"));
+  $("btn-sound-quick").addEventListener("click", () => {
+    const turnOff = settings.sound || settings.vibration;
+    settings.sound = !turnOff; settings.vibration = !turnOff;
+    saveSettings(); syncToggles();
+    toast(turnOff ? "Som e vibração desligados." : "Som e vibração ligados.");
+    if (settings.sound) sfx.play();
+  });
+
+  /* Partida */
+  $("draw-pile").addEventListener("click", onDrawTap);
+  $("btn-draw").addEventListener("click", onDrawTap);
+  $("btn-pass").addEventListener("click", () => {
+    if (!isMyTurn() || !V.drawnCardId) return;
+    sendIntent({ kind:"pass" });
+  });
+  $("btn-uno").addEventListener("click", onUnoTap);
+  $("btn-swap-cancel").addEventListener("click", () => {
+    Local.swapPicking = false; Local.pendingSwapCard = null;
+    renderGame();
+    toast("Troca cancelada. A carta continua na sua mão.");
+  });
+
+  /* Menu */
+  $("btn-menu").addEventListener("click", () => {
+    if (!V) return;
+    $("menu-sub").textContent = "Sala " + V.roomId + " · Rodada " + V.round + " · " +
+      (V.mode === "500" ? "até 500 pontos" : "rodada única") + " · " + V.players.length + " jogadores";
+    $("menu-scores").innerHTML = scoreTableHTML();
+    $("btn-menu-lobby").classList.toggle("hidden", Net.role !== "host");
+    syncToggles();
+    $("overlay-menu").classList.remove("hidden");
+  });
+  $("btn-menu-close").addEventListener("click", () => $("overlay-menu").classList.add("hidden"));
+  $("btn-rules-menu").addEventListener("click", () => $("overlay-rules").classList.remove("hidden"));
+  $("btn-menu-lobby").addEventListener("click", () => {
+    $("overlay-menu").classList.add("hidden");
+    sendIntent({ kind:"toLobby" });
+  });
+  $("btn-menu-leave").addEventListener("click", leaveRoom);
+
+  /* Fim de rodada */
+  $("btn-next-round").addEventListener("click", () => sendIntent({ kind:"nextRound" }));
+  $("btn-new-match").addEventListener("click", () => sendIntent({ kind:"newMatch" }));
+  $("btn-roundend-leave").addEventListener("click", leaveRoom);
+
+  window.addEventListener("resize", () => { if (V && V.screen === "game") layoutHand(); });
+  refreshHome();
+}
+/* Exposto para testes automáticos das regras e da sala */
+window.JOGO93 = {
+  buildDeck, verifyDeck, canPlay, cardPoints, generateRoomId, roomInviteLink,
+  _host: H, _net: Net, _view: () => V,
+  _hostHandleIntent: hostHandleIntent, _hostHandleJoin: hostHandleJoin,
+  _chatCooldownMs: CHAT_COOLDOWN_MS
+};
+init();
+</script>
+</body>
+</html>
